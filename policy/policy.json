@@ -321,6 +321,12 @@
       "cli": "board-dod",
       "group": "pm",
       "summary": "Board-level Definition-of-Done: met when intake is empty AND every promoted item has a sub-trace that is done-with-evidence."
+    },
+    {
+      "name": "new",
+      "group": "control",
+      "summary": "Open a NEW Claude Code session in the SAME folder + project as the current one (normal ~/.claude config, resumable normally), first prompt /remote-control.",
+      "body": "Open a **new Claude Code session in EXACTLY the current session's working directory** and submit `/remote-control` as its first prompt — so you can pick up a remote-controllable session on this same project while away.\n\n**GUARANTEE (must hold every time):** the new session opens in the **same project and the same folder** as the session you ran this from — captured live from `(Get-Location)`, never a parent, never a sub-repo, never a different config dir. It uses your **normal `~/.claude` config**, so it appears in `claude --resume` *from that folder* exactly like every other session. Verify the folder is right by the line it prints before launching.\n\n**FIRE-AND-FORGET.** Do NOT ask for confirmation. Capture the directory, print it, launch, report. The operator may be away.\n\n**Windows (default):**\n```powershell\n$d = (Get-Location).Path\nWrite-Host \"znew: opening a NEW session in this exact folder -> $d\"\nStart-Process powershell -WorkingDirectory $d -ArgumentList '-NoExit','-Command',\"Set-Location -LiteralPath '$d'; claude --dangerously-skip-permissions '/remote-control'\"\n```\n\n**macOS:**\n```bash\necho \"znew: opening a NEW session in this exact folder -> $PWD\"\nosascript -e 'tell application \"Terminal\" to do script \"cd \\\"'\"$PWD\"'\\\" && claude --dangerously-skip-permissions /remote-control\"'\n```\n\n**Linux:**\n```bash\necho \"znew: opening a NEW session in this exact folder -> $PWD\"\n( ${TERMINAL:-x-terminal-emulator} -e bash -lc \"cd \\\"$PWD\\\"; claude --dangerously-skip-permissions /remote-control\" \\\n  || gnome-terminal --working-directory=\"$PWD\" -- bash -lc \"claude --dangerously-skip-permissions /remote-control\" ) >/dev/null 2>&1 &\n```\n\nThe new session is a plain `claude` (your normal `~/.claude` config + auth), runs under `--dangerously-skip-permissions`, and inherits this project's `.zaude/`. After launching, report exactly one line and stop:\n\n`Launched a new Claude Code session in <dir> — same project + folder as this session — first prompt: /remote-control.`"
     }
   ],
   "agents": [
