@@ -16,7 +16,7 @@
 [![Claude Code compatible](https://img.shields.io/badge/Claude%20Code-compatible-5e6ad2.svg)](https://claude.com/claude-code)
 [![Status: active](https://img.shields.io/badge/status-active-10b981.svg)](#)
 
-[Quickstart](#quickstart) · [What is Zaude 3](#what-is-zaude-3) · [How you use it](#how-you-actually-use-it) · [The review panel](#the-model-diverse-review-panel) · [Commands](#command-reference) · [Architecture](#architecture) · [Docs](./docs/) · [FAQ](#faq)
+[Quickstart](#quickstart) · [**The Guide**](./GUIDE.md) · [What is Zaude 3](#what-is-zaude-3) · [How you use it](#how-you-actually-use-it) · [The review panel](#the-model-diverse-review-panel) · [Commands](#command-reference) · [Architecture](#architecture) · [Docs](./docs/) · [FAQ](#faq)
 
 </div>
 
@@ -30,7 +30,7 @@ Zaude turns Claude Code into a workflow that **enforces quality, remembers every
 
 **Prerequisites:** [Claude Code](https://claude.com/claude-code), `git`, Python 3.
 
-**1 — Install the kernel** (≈30 s, fully reversible with `zaude uninstall`):
+**1 — Install the kernel** (≈30 s, fully reversible with `python ~/.zaude/bin/zaude.py uninstall`):
 
 ```bash
 git clone https://github.com/ziadmomen10/zaude
@@ -46,7 +46,7 @@ python "$HOME/.zaude/bin/zaude.py" install --yes    # wire them into ~/.claude (
 cd ~/my-app && claude
 > /zonboard --mode shadow     # scaffold + watch: logs what it WOULD gate, blocks NOTHING
 # …work normally for a while, build trust…
-> /zonboard                   # re-run to switch enforcement ON (enforce is the default)
+> # ready to enforce? flip the marker (outside a session): .zaude/project.json -> "enforcement_mode": "enforce"
 ```
 
 **3 — Just talk to it.** No command memorization — describe the goal and routing does the rest:
@@ -57,7 +57,7 @@ cd ~/my-app && claude
 > ship it
 ```
 
-That's the whole loop. Everything below explains what's happening under the hood.
+That's the whole loop. Everything below explains what's happening under the hood — and if you're new and want the complete zero-to-shipping walkthrough (mental model, every gate, the operator's playbook), read **[the Zaude Guide](./GUIDE.md)**.
 
 > Optional: drop a GitHub PAT at `~/.zaude/secrets/github-pat` to light up the [PM board](#command-reference), and authenticate any [review-panel seats](#the-model-diverse-review-panel) you want.
 
@@ -114,23 +114,23 @@ The point of Zaude 3 is that you **stop driving the workflow by hand.** A real s
 $ cd ~/my-app && claude
 
 > where did we leave off?
-  [Zaude route] /zstart (auto)
+  [Zaude route] intent=/start  mode=auto
   Project my-app — state: Released · risk T2 · 2 ideas in Intake · board synced.
 
 > add a CSV export of the employee directory for payroll
-  [Zaude route] /zbuild (propose)
+  [Zaude route] intent=/build  mode=propose
   → plan → design (architect-review) → risk T2 → implement → tests 8/8 green
   → review panel: Claude + Codex + Kimi + GLM … 1 HIGH (Codex) fixed → clean
   → verified. ready to ship.
 
 > ship it
-  [Zaude route] /zship (confirm)  ⚠ destructive — confirm? (y/N)
+  [Zaude route] intent=/ship  mode=confirm  ⚠ destructive — confirm? (y/N)
 ```
 
 The kernel keeps you honest:
 
 - You **can't write source on high-risk work** before it's designed and approved (the `PreToolUse` hook blocks the edit).
-- You **can't reach a release token** without a recorded passing test exit code + a verification record (the evidence gate — *driver-attested*, cross-checked by the `evidence-verifier` agent; the kernel can't run your tests for you).
+- You **can't reach a release token** without evidence: the fast/flow ship paths refuse a non-zero tested exit code, and the full chain's `/zship` refuses without a clean review (0 unresolved CRITICAL/HIGH) + a verification record (*driver-attested*, cross-checked by the `evidence-verifier` agent; the kernel can't run your tests for you).
 - The panel **can't be silently skipped** on T3/T4 work.
 
 For a one-line fix the fast lane collapses all of it to `/zfast` + `/zfast-ship`. Every transition lands in the signed trace, and the board, vault, decision log, and memory stay in sync — so next session (after a `git clone` + install on a new machine, or in place) it resumes with the reasons intact.
@@ -228,7 +228,7 @@ Deeper dives: [**docs/15** — the enforcement kernel](./docs/15-zaude-2-engine.
 
 ## FAQ
 
-**Is this a plugin?** No. Nothing is installed *inside* Claude Code — the kernel is `~/.zaude/` Python (stdlib only) plus a couple of hooks. Uninstall: `zaude uninstall`.
+**Is this a plugin?** No. Nothing is installed *inside* Claude Code — the kernel is `~/.zaude/` Python (stdlib only) plus a couple of hooks. Uninstall: `python ~/.zaude/bin/zaude.py uninstall`.
 
 **Will it touch my existing projects?** No. The hook fails open: any directory without a `.zaude/` marker is untouched. You onboard deliberately, and shadow mode lets you watch before it gates anything.
 
