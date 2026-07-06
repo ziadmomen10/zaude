@@ -910,10 +910,25 @@ def cmd_pm_sync(args):
             sys.stderr.write("first sync needs --login and --repo (or run pm-init first).\n"); return 3
         cfg = pm_github.provision(args.login, args.repo, args.title or "Zaude — Product Backlog")
         trace.write_json_atomic(os.path.join(pmd, "github.json"), cfg)
+    # Self-heal the Status field to the canonical 6-column pipeline on every sync (idempotent), so an
+    # older board with the long lifecycle columns is migrated without a manual re-provision. [pipeline]
+    cfg = pm_github.reconcile_status(cfg)
+    trace.write_json_atomic(os.path.join(pmd, "github.json"), cfg)
     board = _board(zd, root)
     for _wid, i in board["items"].items():
         if i["type"] == "feature":
             i["slug"] = _slug(zd) or "project"
+    # Advance each item's board status to its REAL lifecycle state, read from the item's signed
+    # sub-trace (items/<id>/state.json). Without this the pm-layer status stays frozen at its creation
+    # default ("Backlog") and the GitHub pipeline never moves — clarify..close all live in the sub-trace.
+    # [pipeline-status fix] Falls back silently to the existing status when no sub-trace exists.
+    _items_dir = os.path.join(zd, "items")
+    for _wid, i in board["items"].items():
+        _sp = os.path.join(_items_dir, _wid, "state.json")
+        if os.path.isfile(_sp):
+            _cs = (_load_json(_sp, {}) or {}).get("current_state")
+            if _cs:
+                i["status"] = _cs
     mapp = os.path.join(pmd, "github-map.json")
     # hold the lock across the whole sync so two pm-sync runs can't race the map [codex]
     lp = trace.acquire_lock(zd, timeout=10.0, stale_after=180.0)

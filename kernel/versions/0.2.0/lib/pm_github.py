@@ -26,11 +26,15 @@ _SECRET = os.path.join(_SECRET_DIR, "github-pat")
 
 STATUS_OPTS = [
     ("Intake", "PURPLE", "Ziad's column — drop ideas here"),
-    ("Backlog", "BLUE", "Promoted, refined, ready"),
-    ("Clarified", "BLUE", ""), ("Designed", "BLUE", ""), ("Approved", "BLUE", ""),
-    ("In Progress", "YELLOW", ""), ("In Review", "ORANGE", ""), ("Verifying", "ORANGE", ""),
-    ("Shippable", "GREEN", ""), ("Released", "GREEN", ""), ("Closed", "GRAY", ""),
+    ("Backlog", "BLUE", "Promoted, refined, approved — ready to build"),
+    ("In Progress", "YELLOW", "Being built"),
+    ("In Review", "ORANGE", "Tested + under review (panel)"),
+    ("Ready for Release", "GREEN", "Verified + shippable"),
+    ("Shipped", "GRAY", "Released / closed — done"),
 ]
+# Canonical pipeline order, low -> high. Used for parent roll-up (a story's column is the
+# least-advanced of its children's columns) and any ordering logic.
+PIPELINE_ORDER = ["Intake", "Backlog", "In Progress", "In Review", "Ready for Release", "Shipped"]
 LABELS = [
     ("type:feature", "1D76DB", "A user story / feature"), ("type:tech-task", "0E8A16", "An implementation task"),
     ("type:bug", "D73A4A", "A defect"), ("type:spike", "FBCA04", "A research spike"),
@@ -41,11 +45,19 @@ LABELS = [
     ("zaude:intake", "5319E7", "In intake"), ("zaude:managed", "0052CC", "Agent-managed"),
     ("zaude:generated", "BFD4F2", "Agent-generated"),
 ]
-STATE_TO_COLUMN = {"Backlog": "Backlog", "Clarified": "Clarified", "Designed": "Designed",
-                   "Approved": "Approved", "In Progress": "In Progress", "Implemented": "In Progress",
+# Collapse the full Zaude lifecycle onto the 6-column pipeline (Intake -> Backlog -> In Progress ->
+# In Review -> Ready for Release -> Shipped). Every refinement sub-state lives in Backlog; code-in-flight
+# is In Progress; Tested/Reviewed is In Review; Verified/Shippable is Ready for Release; the terminal
+# Released/Closed is Shipped. Unknown states fall through to their own name (then to the field default).
+STATE_TO_COLUMN = {"Intake": "Intake",
+                   "Backlog": "Backlog", "Clarified": "Backlog", "Prioritized": "Backlog",
+                   "Planned": "Backlog", "Designed": "Backlog", "RiskClassified": "Backlog",
+                   "Approved": "Backlog",
+                   "Implemented": "In Progress", "In Progress": "In Progress",
                    "Tested": "In Review", "Reviewed": "In Review", "In Review": "In Review",
-                   "Verified": "Verifying", "Verifying": "Verifying", "Shippable": "Shippable",
-                   "Released": "Released", "Closed": "Closed"}
+                   "Verified": "Ready for Release", "Verifying": "Ready for Release",
+                   "Shippable": "Ready for Release",
+                   "Released": "Shipped", "Closed": "Shipped", "Shipped": "Shipped"}
 
 
 class GitHubError(Exception):
@@ -178,7 +190,10 @@ def provision(login, repo, title):
         sf = {"id": f["id"]}; sopts = {o["name"]: o["id"] for o in f["options"]}
     else:
         sopts = {o["name"]: o["id"] for o in sf.get("options", [])}
-        if "Intake" not in sopts:   # repair options so Intake is the first column
+        # Reconcile the Status options to the canonical pipeline whenever they drift (e.g. an older
+        # board with the long lifecycle columns). GitHub keeps same-named options (and their item
+        # assignments) and removes the rest; the subsequent sync re-stamps every item's Status.
+        if [o["name"] for o in sf.get("options", [])] != [n for n, _, _ in STATUS_OPTS]:
             up = gql("mutation($f:ID!,$o:[ProjectV2SingleSelectFieldOptionInput!]!){"
                      "updateProjectV2Field(input:{fieldId:$f,singleSelectOptions:$o})"
                      "{projectV2Field{... on ProjectV2SingleSelectField{id options{id name}}}}}",
@@ -205,6 +220,24 @@ def provision(login, repo, title):
             "status_field": sf["id"], "status_opt": sopts, "type_field": type_f, "type_opt": type_o,
             "prio_field": prio_f, "prio_opt": prio_o, "risk_field": risk_f, "risk_opt": risk_o,
             "work_field": work_f}
+
+
+def reconcile_status(cfg):
+    """Idempotently force the project's Status field options to the canonical 6-column pipeline and
+    refresh cfg['status_opt']. A no-op once the columns already match, so it is safe on every sync.
+    GitHub keeps same-named options (and their item assignments) and removes any not listed; items left
+    on a removed option are re-stamped by the sync (Zaude items) or a follow-up pass (foreign items)."""
+    want = [n for n, _, _ in STATUS_OPTS]
+    if list((cfg.get("status_opt") or {}).keys()) == want:
+        return cfg
+    opts_in = [{"name": n, "color": c, "description": d} for n, c, d in STATUS_OPTS]
+    up = gql("mutation($f:ID!,$o:[ProjectV2SingleSelectFieldOptionInput!]!){"
+             "updateProjectV2Field(input:{fieldId:$f,singleSelectOptions:$o})"
+             "{projectV2Field{... on ProjectV2SingleSelectField{id options{id name}}}}}",
+             {"f": cfg["status_field"], "o": opts_in})
+    opts = up["data"]["updateProjectV2Field"]["projectV2Field"]["options"]
+    cfg["status_opt"] = {o["name"]: o["id"] for o in opts}
+    return cfg
 
 
 # ---------------- bodies ----------------
@@ -315,20 +348,41 @@ def sync(cfg, board, mapping, persist=None):
     for it in board.get("intake", []):
         upsert(it["id"], it["title"] or it["id"], _intake_body(it), ["zaude:intake"],
                "Intake", [(cfg["work_field"], {"text": it["id"]})]); n += 1
-    for iid, meta in board.get("_all_intakes", {}).items():
-        if meta.get("promoted") and iid in mapping:
-            upsert(iid, meta.get("title") or iid, "_Promoted into a Feature by Zaude._",
-                   ["zaude:managed"], "Backlog", [], close=True)
+    # NOTE: promoted intakes are intentionally NOT wiped/closed here anymore. A promoted intake's issue
+    # is REUSED as its Feature (see the carry-over in the feature branch below), so the single issue
+    # simply moves Intake -> Backlog. The old behaviour overwrote the intake body with a stub and closed
+    # it while minting a duplicate Feature issue — that produced the closed-orphan churn on the board.
     items = board.get("items", {})
     feat = {w: i for w, i in items.items() if i["type"] == "feature"}
     ftitle = {w: i.get("title") for w, i in feat.items()}
+    # ROLL-UP: a parent story's pipeline column is the LEAST-ADVANCED of its children's columns, so the
+    # main story only advances when ALL its sub-issues have (and only reaches Shipped when every child is).
+    _kids = {}
+    for _w, _i in items.items():
+        if _i.get("parent"):
+            _kids.setdefault(_i["parent"], []).append(_i)
+
+    def _rolled(wid_, own_status):
+        ks = _kids.get(wid_)
+        if not ks:
+            return own_status
+        cols = [STATE_TO_COLUMN.get(k.get("status", "Backlog"), k.get("status", "Backlog")) for k in ks]
+        return min(cols, key=lambda c: PIPELINE_ORDER.index(c) if c in PIPELINE_ORDER else 0)
+
     for wid, i in items.items():
         if i["type"] == "feature":
+            # CHURN FIX: reuse the originating intake's issue as this Feature (so it moves Intake ->
+            # Backlog as ONE issue) instead of creating a duplicate. Only adopt when the Feature has no
+            # issue yet and the intake's issue still exists in the map.
+            iid = i.get("intake")
+            if iid and iid in mapping and wid not in mapping:
+                mapping[wid] = dict(mapping.pop(iid), work_id=wid)
+                _persist()
             pr, rk = i.get("priority", "P2"), i.get("risk", "Medium")
             labels = ["type:feature", "zaude:managed", "priority:%s" % pr.lower(), "risk:%s" % rk.lower()]
             pairs = [p for p in [(cfg["work_field"], {"text": wid}), _opt(cfg, "type", "Feature"),
                                  _opt(cfg, "prio", pr), _opt(cfg, "risk", rk)] if p[0]]
-            upsert(wid, i["title"], _feature_body(i), labels, i.get("status", "Backlog"), pairs,
+            upsert(wid, i["title"], _feature_body(i), labels, _rolled(wid, i.get("status", "Backlog")), pairs,
                    fingerprint={"priority": pr, "risk": rk})
         else:
             parent = feat.get(i.get("parent"))
