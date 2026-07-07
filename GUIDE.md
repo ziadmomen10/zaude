@@ -185,7 +185,12 @@ cd ~/my-app && claude
 
 **Shadow first, enforce when you trust it.** In `shadow` mode every gate decision is logged (`.zaude/hooklog.jsonl`) but nothing is blocked. Watch it for a day, then flip the project to `enforce`:
 
-> **Today's kernel has a known gap here:** re-running `/zonboard` does **not** change the mode of an already-onboarded project (and its output echoes the mode you *asked for*, which is misleading). Until that's fixed, flip the marker yourself, **outside** a Claude session (in-session tools are gate-blocked from `.zaude/` by design; you, the operator, are not): open `.zaude/project.json` in your editor and set `"enforcement_mode": "enforce"`. Avoid `zaude init --force` for this — it rewrites the marker without the project slug.
+```bash
+> /zonboard --mode enforce     # the flip is APPLIED, echoed from the marker, and signed
+                               # into the trace as a mode_change row
+```
+
+Three properties worth knowing: re-running `/zonboard` **without** `--mode` never changes the mode (a routine re-scaffold can't silently un-shadow you); the echoed `mode=` is read back from the marker, never from what you asked for; and a present-but-corrupt marker makes onboard **refuse** — it's tamper evidence the hook fails closed on, recoverable only via an explicit `zaude init --force`.
 
 Then confirm with `/zstatus`. Check where you stand any time: `/zstatus` (state, tier, artifacts, waived gates) and `/zdoctor` (trace integrity, kernel drift, plus a codex-seat probe).
 
@@ -264,7 +269,7 @@ The spine, with what each transition needs and writes. Every command refuses (ex
 | Designed → RiskClassified | `/zclassify-risk --tier T0..T4` | `risk.json` | tier is by convention; `{T3,T4}` = high risk (hardcoded) |
 | RiskClassified → Approved | `/zapprove --by "…"` | `approval.json` | unlocks source edits for high-risk work |
 | Approved → Implemented | `/zimplement` | `impl.json` | "code is underway/done" |
-| Implemented → Tested | `/ztest --cmd "…" --exit N` | `test-results.json` | records the **real** exit code (see honesty note below) |
+| Implemented → Tested | `/ztest --run "…"` (or `--cmd "…" --exit N`) | `test-results.json` | `--run`: the **kernel executes it** and records the real exit; non-zero **refuses** unless `--allow-fail "reason"` (see honesty note) |
 | Tested → Reviewed | `/zreview --summary "…" --unresolved N` | `review-ledger.json` | run the panel first; `--unresolved` = open CRITICAL/HIGH count |
 | Reviewed → Verified | `/zverify --built … --health … --probe …` | `verification.json` | live verification evidence, not vibes |
 | Verified → Shippable | `/zshippable` | `shippable.json` | quality-gate aggregate |
@@ -294,13 +299,14 @@ Two very different enforcement layers. Knowing which is which is what "honest by
 | `protect-vault-projection` | PreToolUse hook | Yes | blocks hand-edits of `current-state.md` / `decisions.md` |
 | `design-before-impl` | PreToolUse hook | Yes | blocks source edits before Approved — **only at T3/T4** |
 | `deploy-needs-release-token` | PreToolUse hook | Yes | deploy/publish-shaped Bash blocked without a live token — a **tripwire**, not a wall |
-| ship evidence | `/zship` command | **No** | 0 unresolved CRITICAL/HIGH + verification artifact, or refuse |
+| ship evidence | `/zship` command | test-exit part: `/zwaive --gate test-evidence` | 0 unresolved CRITICAL/HIGH + verification artifact + present, passing (or allow-failed) test evidence — or refuse |
 | fast/flow evidence | `/zfast-ship`, `/zflow-finish` | **No** | test exit attested at ship time (`--tested-exit`) must be 0, or refuse |
+| test evidence | `/ztest` command | explicit `--allow-fail "reason"` | non-zero exit refuses the transition; `--run` executes the command in-kernel and records the real exit |
 | panel completeness | `/zreview` (T3/T4, clean) | ack, not waiver | an available seat can't be silently skipped |
 
 `/zwaive --gate <id> --reason "…" --by "…"` bypasses **only the three waivable hook gates**, and the waiver is itself a signed trace row — a paper trail, not a hole. It cannot bypass state legality, `.zaude` protection, or the ship/fast-ship evidence checks. Nothing bypasses those.
 
-> **An honesty note on `/ztest`.** The kernel does not run your tests; evidence is **driver-attested** — the *driver* is the Claude session operating the kernel, and it records what it observed; the kernel checks consistency, not the outside world. `/ztest` records whatever exit code you pass — the hard exit-0 enforcement lives in `/zfast-ship` and `/zflow-finish` (the paths small work actually takes), and `/zship` gates on review + verification rather than the test row. The `evidence-verifier` agent exists to cross-check "done" claims against real evidence. Record real exit codes; the system is built to make honesty cheap and dishonesty visible, not to make lying impossible.
+> **An honesty note on `/ztest`.** Two lanes. **`--run "<cmd>"`**: the kernel executes the command itself (output spooled to disk, tail recorded, tree-killed on timeout) and writes the **real** exit code as `attested_by: kernel` — it also refuses to even start the run if the lifecycle state is wrong. **`--cmd/--exit`**: *driver-attested* — the driver (the Claude session operating the kernel) records what it observed. In **both** lanes a non-zero exit **refuses the transition** unless you record an explicit `--allow-fail "<reason>"`, and `/zship` fails closed on missing or failing test evidence (escape for legacy traces: a logged `/zwaive --gate test-evidence`). The `evidence-verifier` agent cross-checks "done" claims on top. Prefer `--run`; the system makes honesty cheap and dishonesty visible *and recorded*.
 
 ---
 

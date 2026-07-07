@@ -71,7 +71,7 @@
       "name": "test",
       "cli": "test",
       "group": "lifecycle",
-      "summary": "Record test evidence (Implemented -> Tested). Exit code must be 0."
+      "summary": "Record test evidence (Implemented -> Tested). --run \"<cmd>\" executes it and records the REAL exit (kernel-attested); --cmd/--exit records attested evidence. Non-zero exit REFUSES unless --allow-fail \"<reason>\"."
     },
     {
       "name": "review",
