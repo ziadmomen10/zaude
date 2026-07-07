@@ -46,7 +46,7 @@ python "$HOME/.zaude/bin/zaude.py" install --yes    # wire them into ~/.claude (
 cd ~/my-app && claude
 > /zonboard --mode shadow     # scaffold + watch: logs what it WOULD gate, blocks NOTHING
 # …work normally for a while, build trust…
-> # ready to enforce? flip the marker (outside a session): .zaude/project.json -> "enforcement_mode": "enforce"
+> /zonboard --mode enforce      # ready? flip enforcement ON — applied, echoed from the marker, signed into the trace
 ```
 
 **3 — Just talk to it.** No command memorization — describe the goal and routing does the rest:
@@ -130,7 +130,7 @@ $ cd ~/my-app && claude
 The kernel keeps you honest:
 
 - You **can't write source on high-risk work** before it's designed and approved (the `PreToolUse` hook blocks the edit).
-- You **can't reach a release token** without evidence: the fast/flow ship paths refuse a non-zero tested exit code, and the full chain's `/zship` refuses without a clean review (0 unresolved CRITICAL/HIGH) + a verification record (*driver-attested*, cross-checked by the `evidence-verifier` agent; the kernel can't run your tests for you).
+- You **can't reach a release token** without evidence: `/ztest` refuses a non-zero exit outright (unless an explicit `--allow-fail` reason is logged) and can run the command itself (`--run` — the kernel records the REAL exit), every ship path refuses failing tests, and the full chain's `/zship` additionally requires a clean review (0 unresolved CRITICAL/HIGH) + a verification record, failing closed on missing evidence (cross-checked by the `evidence-verifier` agent).
 - The panel **can't be silently skipped** on T3/T4 work.
 
 For a one-line fix the fast lane collapses all of it to `/zfast` + `/zfast-ship`. Every transition lands in the signed trace, and the board, vault, decision log, and memory stay in sync — so next session (after a `git clone` + install on a new machine, or in place) it resumes with the reasons intact.

@@ -8,6 +8,7 @@ import sys
 import json
 import time
 import argparse
+import tempfile
 import subprocess
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -145,11 +146,23 @@ def cmd_init(args):
     if not getattr(args, "force", False) and paths.find_project(root) is not None:
         sys.stderr.write("refused: %s already onboarded. --force to re-init.\n" % root)
         return 3
-    os.makedirs(os.path.join(zd, "artifacts"), exist_ok=True)
-    trace.write_json_atomic(os.path.join(zd, "project.json"), {
+    # --force on an onboarded project must not silently DROP marker fields the minimal init
+    # doesn't know about (the slug, notably) — carry them over. [ZI-006]
+    prev = {}
+    if paths.find_project(root) is not None:
+        try:
+            with open(os.path.join(zd, "project.json"), "r", encoding="utf-8") as f:
+                prev = json.load(f) or {}
+        except Exception:
+            prev = {}
+    marker = {
         "zaude_marker": paths.ZAUDE_MARKER, "schema_version": paths.SCHEMA_VERSION,
         "project_root": root, "kernel_version": _kernel_version(),
-        "enforcement_mode": args.mode})
+        "enforcement_mode": args.mode}
+    if prev.get("slug"):
+        marker["slug"] = prev["slug"]
+    os.makedirs(os.path.join(zd, "artifacts"), exist_ok=True)
+    trace.write_json_atomic(os.path.join(zd, "project.json"), marker)
     _write_artifact(zd, "request.json", {"id": "REQ-INTAKE", "text": args.text, "source": "operator"})
     if not trace.read_trace(zd, root, verify=False):
         trace.append_row(zd, {"kind": "init", "root": root, "mode": args.mode,
@@ -601,6 +614,23 @@ def cmd_ship(args):
     if not _read_artifact(zd, "verification.json"):
         sys.stderr.write("refused: /ship blocked — no verification.json (run /verify).\n")
         return 3
+    # the manual chain must not ship failing tests either (fast-ship/flow-finish already refuse;
+    # this closes the /ship hole — ZI-005). MISSING/unreadable test evidence fails CLOSED like the
+    # sibling ledger/verification checks (every legal chain writes it — absence means tampering or
+    # corruption; codex r2 M). A present artifact without an exit key (legacy shape) still passes.
+    # The explicit, logged escape for legacy traces: /zwaive --gate test-evidence (lens M).
+    tr = _read_artifact(zd, "test-results.json")
+    bad = ("missing/unreadable" if tr is None
+           else ("exit %s (non-zero)" % tr.get("exit")
+                 if tr.get("exit") not in (None, 0) and not tr.get("allow_fail_reason") else None))
+    if bad:
+        waived = {w.replace("_", "-") for w in
+                  (_projection_out(zd, root).get("waived_gates") or [])}
+        if "test-evidence" not in waived:
+            sys.stderr.write("refused: /ship blocked — test evidence is %s. Fix and re-record the "
+                             "test evidence, or record an explicit logged waiver: "
+                             "/zwaive --gate test-evidence --reason \"...\".\n" % bad)
+            return 3
     token_row = {"kind": "release_token", "expires_at": time.time() + 3600, "scope": "deploy"}
     rel = {"deploy_id": args.deploy_id, "health": "pending", "rollback_path": args.rollback}
     return _commit(zd, root, "Shippable", "Released", "/ship", "release.json", rel,
@@ -620,25 +650,141 @@ def cmd_waive(args):
     return 0
 
 
+def cmd_test(args):
+    """Record test evidence (Implemented -> Tested) — honest by construction [ZI-002/ZI-005]:
+    --run "<cmd>" executes the command HERE and records the REAL exit code (attested_by=kernel);
+    --cmd + --exit records driver-attested evidence. A non-zero exit REFUSES the transition
+    unless an explicit --allow-fail "<reason>" is recorded alongside it."""
+    if bool(args.run) == bool(args.cmd):
+        sys.stderr.write("refused: pass exactly one of --run \"<command>\" (kernel-executed) "
+                         "or --cmd \"<what ran>\" --exit <code> (attested).\n")
+        return 3
+    if args.run and args.exit is not None:
+        # never let an attested --exit sit silently next to a kernel-run — the REAL exit wins,
+        # so an ignored flag would be exactly the ambiguity this feature exists to kill.
+        sys.stderr.write("refused: --exit cannot be combined with --run (the kernel records the "
+                         "REAL exit code).\n")
+        return 3
+    if args.run:
+        # Resolve + pre-check the lifecycle state BEFORE spawning anything: the operator's command
+        # must not burn a 20-minute run into a guaranteed refusal, and it must execute in the
+        # RESOLVED project root, not the invocation subdir (panel round-2: kimi HIGH, lens M).
+        # The authoritative check remains _simple's locked re-verify at commit time.
+        zd, root = _resolve_active(args)
+        cur = _projection_out(zd, root).get("current_state")
+        if cur != "Implemented":
+            sys.stderr.write("refused: /test requires state=Implemented but state=%s — nothing "
+                             "was executed.\n" % cur)
+            return 3
+        t0 = time.time()
+        # Output goes to a spooled temp FILE, never RAM (a noisy run must not exhaust memory),
+        # and the tail is decoded bytes-first with errors="replace" (binary output must never
+        # crash the kernel or falsely record exit 127 — panel round-1: codex HIGH, glm C2/H2).
+        try:
+            with tempfile.TemporaryFile() as tf:
+                p = subprocess.Popen(args.run, shell=True, cwd=root, stdin=subprocess.DEVNULL,
+                                     stdout=tf, stderr=subprocess.STDOUT)
+                timed_out = False
+                try:
+                    code = p.wait(timeout=args.timeout)
+                except subprocess.TimeoutExpired:
+                    # shell=True children can survive a bare kill — take the whole tree down
+                    # best-effort (panel round-1: codex MEDIUM).
+                    if os.name == "nt":
+                        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"],
+                                       capture_output=True)
+                    else:
+                        p.kill()
+                    try:
+                        p.wait(timeout=10)
+                    except Exception:
+                        pass
+                    code, timed_out = 124, True
+                tf.seek(0, os.SEEK_END)
+                size = tf.tell()
+                tf.seek(max(0, size - 4000))
+                tail = tf.read().decode("utf-8", "replace")[-2000:]
+                if timed_out:
+                    tail = ("timed out after %ss\n" % args.timeout) + tail
+        except Exception as e:
+            code, tail = 127, "could not execute: %s" % str(e)[:200]
+        payload = {"cmd": args.run, "exit": code, "attested_by": "kernel",
+                   "duration_s": round(time.time() - t0, 1), "output_tail": tail}
+    else:
+        if args.exit is None:
+            sys.stderr.write("refused: --cmd requires --exit <code>.\n")
+            return 3
+        code = args.exit
+        payload = {"cmd": args.cmd, "exit": code, "attested_by": "driver"}
+    if code != 0:
+        if not args.allow_fail:
+            sys.stderr.write("refused: test exit %d != 0 — fix the failure, or record an explicit "
+                             "--allow-fail \"<reason>\" (logged in the artifact).\n" % code)
+            return 3
+        payload["allow_fail_reason"] = args.allow_fail
+    return _simple("Implemented", "Tested", "/test", "test-results.json", lambda a: payload)(args)
+
+
 def cmd_onboard(args):
-    """Scaffold a project INTO the framework: .zaude state + vault + git. [L11]"""
+    """Scaffold a project INTO the framework: .zaude state + vault + git. [L11]
+    Re-running on an onboarded project APPLIES an EXPLICITLY requested enforcement mode to the
+    existing marker (previously a silent no-op that echoed the requested mode back — ZI-006).
+    A BROKEN (present-but-corrupt) marker REFUSES — it must never be silently replaced, because
+    the hook fails closed on it and the corrupt file is tamper evidence (panel round-2: lens HIGH)."""
     root = paths._real(args.path or os.getcwd())
     zd = _zaude_dir(root)
-    if paths.find_project(root) is None:
+    mp = os.path.join(zd, "project.json")
+    resolved = paths.resolve(root)
+    if resolved.get("status") == "broken":
+        sys.stderr.write("refused: .zaude/project.json is present but unreadable (%s) — the hook "
+                         "fails closed on it. Diagnose with /zdoctor; recover explicitly with "
+                         "`zaude init --force` only if you accept re-initializing the marker.\n"
+                         % resolved.get("reason", "corrupt marker"))
+        return 3
+    if resolved.get("status") == "none":
+        mode = args.mode or "enforce"
         os.makedirs(os.path.join(zd, "artifacts"), exist_ok=True)
-        trace.write_json_atomic(os.path.join(zd, "project.json"), {
+        trace.write_json_atomic(mp, {
             "zaude_marker": paths.ZAUDE_MARKER, "schema_version": paths.SCHEMA_VERSION,
             "project_root": root, "kernel_version": _kernel_version(),
-            "enforcement_mode": args.mode, "slug": args.slug})
+            "enforcement_mode": mode, "slug": args.slug})
         _write_artifact(zd, "request.json", {"id": "REQ-INTAKE", "text": args.text, "source": "operator"})
         if not trace.read_trace(zd, root, verify=False):
-            trace.append_row(zd, {"kind": "init", "root": root, "mode": args.mode,
+            trace.append_row(zd, {"kind": "init", "root": root, "mode": mode,
                               "intake_text": args.text}, root)
         _refresh_state(zd, root)
+    elif args.mode is not None:
+        # explicit --mode on an onboarded project = a mode flip: locked read-modify-write + a
+        # signed mode_change row so the flip is auditable (panel round-2: kimi M, lens M).
+        lp = trace.acquire_lock(zd)
+        try:
+            with open(mp, "r", encoding="utf-8") as f:
+                marker = json.load(f)
+            if marker.get("enforcement_mode") != args.mode:
+                old = marker.get("enforcement_mode")
+                marker["enforcement_mode"] = args.mode
+                trace.write_json_atomic(mp, marker)
+                try:
+                    trace.append_row(zd, {"kind": "mode_change", "from": old, "to": args.mode}, root)
+                except Exception:
+                    # never leave a flipped marker without its audit row — revert, then refuse
+                    marker["enforcement_mode"] = old
+                    trace.write_json_atomic(mp, marker)
+                    raise
+        except Exception:
+            trace.release_lock(lp)
+            sys.stderr.write("refused: could not read/update .zaude/project.json — run /zdoctor.\n")
+            return 3
+        trace.release_lock(lp)
+    try:
+        with open(mp, "r", encoding="utf-8") as f:
+            applied_mode = json.load(f).get("enforcement_mode", "?")
+    except Exception:
+        applied_mode = "?"
     vd, created = onboard.scaffold_vault(root, args.slug, args.stack, args.text)
     gited = onboard.git_init(root)
     print("onboarded '%s' (%s)" % (args.slug, args.stack))
-    print("  state : %s (mode=%s)" % (_projection_out(zd, root)["current_state"], args.mode))
+    print("  state : %s (mode=%s)" % (_projection_out(zd, root)["current_state"], applied_mode))
     print("  vault : %s  (%d files scaffolded)" % (os.path.relpath(vd, root), len(created)))
     print("  git   : %s" % ("initialized" if gited else "already a repo"))
     print("  pm    : local backlog ready (offline — provide a GitHub token to sync to Projects v2)")
@@ -727,8 +873,13 @@ def cmd_board(args):
     print("BACKLOG (agent-managed):")
     feats = [(w, i) for w, i in b["items"].items() if i["type"] == "feature"]
     print("  (empty)" if not feats else "", end="")
+    items_dir = os.path.join(zd, "items")
     for w, i in feats:
-        print("  [FEATURE]  %-16s %s   <%s>" % (w, i["title"], i["status"]))
+        # show the item's REAL lifecycle state from its signed sub-trace when one exists —
+        # the stored pm-layer status lags behind (read-only; same source pm-sync pushes). [ZI-008]
+        sp_ = os.path.join(items_dir, w, "state.json")
+        live = (_load_json(sp_, {}) or {}).get("current_state") if os.path.isfile(sp_) else None
+        print("  [FEATURE]  %-16s %s   <%s>" % (w, i["title"], live or i["status"]))
         for cw, ci in b["items"].items():
             if ci.get("parent") == w:
                 print("     [%-9s] %-18s %s" % (ci["type"], cw, ci["title"]))
@@ -2027,10 +2178,13 @@ def main(argv=None):
     sp.set_defaults(fn=_simple("Approved", "Implemented", "/implement", "impl.json",
                     lambda a: {"note": "implementation in progress"}))
 
-    sp = sub.add_parser("test"); sp.add_argument("--cmd", required=True)
-    sp.add_argument("--exit", type=int, required=True)
-    sp.set_defaults(fn=_simple("Implemented", "Tested", "/test", "test-results.json",
-                    lambda a: {"cmd": a.cmd, "exit": a.exit}))
+    sp = sub.add_parser("test"); sp.add_argument("--cmd")
+    sp.add_argument("--exit", type=int)
+    sp.add_argument("--run", help="kernel-executed: run this command here and record the REAL exit")
+    sp.add_argument("--timeout", type=int, default=1200)
+    sp.add_argument("--allow-fail", dest="allow_fail",
+                    help="record a non-zero exit anyway, with this explicit reason (logged)")
+    sp.set_defaults(fn=cmd_test)
 
     sp = sub.add_parser("review"); sp.add_argument("--summary", default="")
     sp.add_argument("--unresolved", default="0")
@@ -2119,7 +2273,9 @@ def main(argv=None):
 
     sp = sub.add_parser("onboard"); sp.add_argument("--slug", required=True)
     sp.add_argument("--text", required=True); sp.add_argument("--stack", default="unknown")
-    sp.add_argument("--mode", choices=("shadow", "enforce"), default="enforce")
+    # default=None so a routine re-onboard WITHOUT --mode can never silently flip a
+    # deliberately-shadow project to enforce; fresh onboards default to enforce in cmd_onboard.
+    sp.add_argument("--mode", choices=("shadow", "enforce"), default=None)
     sp.set_defaults(fn=cmd_onboard)
 
     sp = sub.add_parser("pm-add"); sp.add_argument("--note", required=True)

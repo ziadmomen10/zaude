@@ -70,7 +70,12 @@ ROUTES = {
     "shippable":   {"safety": PROPOSE, "triggers": ["shippable", "ready to ship", "quality gate"],
                     "requires_state": ["Verified"]},
     "fast":        {"safety": PROPOSE, "triggers": ["small fix", "tiny", "quick", "trivial", "just do it",
-                                                    "fast lane"]},
+                                                    "fast lane", "small change", "minor fix", "one-liner"]},
+    # task-typed adaptive flows: audit / research / grooming language must reach /zflow, not the
+    # build engine (previously unroutable — ZI-007). bugfix language stays with the build engine.
+    "flow":        {"safety": PROPOSE, "triggers": ["audit", "run an audit", "investigate", "research",
+                                                    "groom the backlog", "grooming", "open a flow",
+                                                    "adaptive flow", "start an audit", "start research"]},
     "intake":      {"safety": PROPOSE, "triggers": ["idea", "drop an idea", "note this", "backlog this"]},
     "promote":     {"safety": PROPOSE, "triggers": ["promote", "turn into a feature", "work on it"]},
     "pm-sync":     {"safety": PROPOSE, "triggers": ["sync the board", "push to github", "update the board"]},
@@ -92,11 +97,15 @@ ROUTES = {
                     "destructive": True},
     "repair":      {"safety": CONFIRM, "triggers": ["repair", "rebuild state", "fix the state"], "destructive": True},
     "pm-pull":     {"safety": CONFIRM, "triggers": ["pull from github", "import board edits"], "destructive": True},
+    # closing a flow can mint a release token (build/bugfix) -> destructive class [ZI-007]
+    "flow-finish": {"safety": CONFIRM, "triggers": ["finish the flow", "close the flow", "flow finish",
+                                                    "finish the audit", "close out the flow"],
+                    "destructive": True},
 }
 
 # An explicit destructive verb must appear for a CONFIRM/destructive command to score positively.
 _DESTRUCTIVE_VERBS = ("ship", "release", "deploy", "publish", "go live", "waive", "bypass",
-                      "override", "skip", "close", "repair", "rebuild", "pull", "reset")
+                      "override", "skip", "close", "repair", "rebuild", "pull", "reset", "finish")
 
 # Confidence bands (codex).
 BAND_CONFIDENT = 0.78
