@@ -53,15 +53,6 @@ Autonomous mode (`CLAUDE.md`): load `zaude persona` first; record signals as you
 confirmed preferences; surface drift. Advisory — it informs judgment, never overrides an explicit
 instruction or a safety gate.
 
-## Roadmap (designed, researched — next builds)
-1. **Collective-memory index** — semantic retrieval over the `feedback_*`/`project_*` memory files
-   (start file-based; graduate to a vector/graph engine — Mem0 / Zep-Graphiti / Letta-tiering — if it earns it).
-2. **Agent refresh** — adopt a multi-harness marketplace (e.g. **wshobson/agents**, which natively
-   spans Claude **and Codex**), pinned + checked via `zaude agents`.
-3. **Vault upgrade** — trace-anchored entries (every durable note links to an event id); the
-   cross-project pattern library as the compounding asset.
-4. **Fail-closed + waiver hardening** (codex's top architecture risks).
-
 ## References
 Mem0 *State of AI Agent Memory 2026*; PersonaMem-v2; Letta/MemGPT tiered memory; the CoALA
 episodic/semantic/procedural model; 2026 consolidation/forgetting (Ebbinghaus decay, LRU/LFU,

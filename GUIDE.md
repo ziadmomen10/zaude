@@ -4,7 +4,7 @@
 
 This is the one document to read if you know **nothing** about Zaude and want to end up driving it the way its author does: describing work in plain language, letting a signed state machine keep you honest, shipping only with evidence, and never losing context between sessions.
 
-It is written for a **builder** — someone who ships software with Claude Code — not for a framework developer. Everything in here matches the kernel as it actually behaves on the current `main` (generation **Zaude 3**, kernel **v0.2.0**), not as older docs remember it. Where the kernel is honest about its own limits, this guide is too.
+It is written for a **builder** — someone who ships software with Claude Code — not for a framework developer. Everything in here matches the kernel as it actually behaves on the current `main` (release **3.1.0**, kernel **v0.2.0**), not as older docs remember it. Where the kernel is honest about its own limits, this guide is too.
 
 **How to read it:**
 
@@ -140,7 +140,7 @@ python "$HOME\.zaude\bin\zaude.py" install --yes
 
 `gen` only **stages** files into `~/.zaude/generated/` — it never touches your live config. `install --yes` first snapshots the parts of `~/.claude` it will touch (`agents/`, `commands/`, `settings.json`) into `~/.zaude/restore-points/`, then wires in the commands (prefixed `z`, so `/zship` never collides with your own `/ship`), the agents, and the hook block. Run `install` without `--yes` to see a dry-run plan.
 
-> **Version note — read once, never be confused again.** "Zaude 3" is the product **generation** (intent routing + flows + 5-seat panel). The **kernel** is independently versioned (currently **v0.2.0**). The installer is named `install-zaude2.*` because it installs the enforcement-kernel **lineage** that began with Zaude 2. The old `install.sh` / `install.ps1` install **Zaude 1** — a conventions-only layer (hooks + vault, no kernel, no state machine). If you are new: use `install-zaude2.*` and ignore the legacy installer.
+> **Version note.** The release is **3.1.0**; the **kernel** is versioned separately (`kernel/CURRENT` = **v0.2.0**). `install-zaude2.*` installs the kernel. `install/install.sh` / `install/install.ps1` install the optional **workflow layer**: the vault, the session hooks, the nine workflow slash commands (`/start`, `/build`, `/review`, `/ship`, `/wrap`, `/decision-map`, `/e2e-test`, `/microscope` and `/zaude-push`) and the field-workflow guard hooks. See [docs/02](./docs/02-installation.md).
 
 ### 3.2 Optional: light up the extras
 
@@ -484,6 +484,30 @@ The five minutes of `/zwrap` is the difference between compounding context and s
 
 ---
 
+## Part 11b — The field workflow: running many agents on one product
+
+Opt-in. It is the operating contract for a main session that directs many sub-agents on a live product. The full text is [docs/19](./docs/19-field-workflow.md); the short version:
+
+1. **AI leads.** A fix only REMOVES a rule or gives the AI a SERVER FACT (what the system really returned), and it covers the whole class of requests, never one case. No new holds, classifiers, answer templates, caps or "safe default" restrictions. One design owner per class. Two fix rounds on the same defect class, then redesign.
+2. **Cost.** One builder at a time, lean briefs that quote what matters, hand over before the context gets large, no model-driven polling (`tools/loop/cheap_watch.py` is a plain script).
+3. **Evidence.** "Done" means deployed and proven at the exact sha, with a before/after and a positive control, recorded in a ledger (`templates/loop/TIER4_LEDGER.md`).
+4. **Merges.** Every check proven on the exact head; an independent audit file (`templates/loop/AUDIT_TEMPLATE.md`) before a protected-branch push.
+5. **Working method.** One cursor file, one open-streams register (`tools/loop/reg_update.py`, `tools/loop/stale_streams.py`), and a keep-working tick (`templates/loop/KEEP_WORKING_TICK.md`).
+
+The hooks that enforce it ship with the workflow layer and are off until configured in `~/.zaude/config.json` (except `no-compound-cd.py` and `no-scratchpad-glob-rm.py`, which are on):
+
+| Hook (PreToolUse) | Refuses |
+|---|---|
+| `agent-brief-guard.py` | an in-scope agent brief without the AI-leads block; a builder brief without the `CLASS:` line |
+| `audit-gate.py` | a push to a protected branch without a `VERDICT: 0 NARROW` audit of the exact sha |
+| `expensive-run-needs-ok.py` | a configured expensive run without the main session's OK token |
+| `noisy-output-must-be-filtered.py` | an unfiltered read of a configured noisy command |
+| `no-offlimits-host.py` | a network command aimed at a configured off-limits host |
+| `no-compound-cd.py` | `cd <dir> && ...` (it stalls unattended runs on an approval prompt) |
+| `no-scratchpad-glob-rm.py` | wildcard deletes in the shared scratchpad |
+
+---
+
 ## Part 12 — Safety model & honest limits
 
 Zaude is explicit about what it defends against and what it doesn't:
@@ -519,6 +543,8 @@ Slash commands are the `z`-prefixed generated surface; each wraps `python "$HOME
 **Project setup:** `/zonboard` (full scaffold), `/zrunner` (CI workflow / self-hosted runner).
 
 **CLI-only** (run as `python ~/.zaude/bin/zaude.py <cmd>`): `init` (minimal, no vault/git), `gen`, `gen-status`, `install`, `uninstall`, `update`, `package`, `version`, `pm-move`, `scan-markers`.
+
+**Workflow layer** (installed by `install/install.*`, not `z`-prefixed): `/start`, `/build`, `/review`, `/ship`, `/wrap`, `/decision-map`, `/e2e-test`, `/microscope` and `/zaude-push`. See [docs/05](./docs/05-commands.md).
 
 ---
 
@@ -558,11 +584,11 @@ No — that's the kernel doing its job. A refusal names the state it requires or
 
 | Go deeper on | Read |
 |---|---|
-| The kernel & lifecycle internals | [docs/15-zaude-2-engine.md](./docs/15-zaude-2-engine.md) |
+| The kernel & lifecycle internals | [docs/15-kernel.md](./docs/15-kernel.md) |
 | Routing, persona & memory design | [docs/16-operator-learning-layer.md](./docs/16-operator-learning-layer.md) |
 | The agent ecosystem | [docs/17-agent-ecosystem.md](./docs/17-agent-ecosystem.md) |
 | What the gates honestly defend | [docs/18-threat-model.md](./docs/18-threat-model.md) |
 | Field workflow (AI leads, cost, evidence, loop tools) | [docs/19-field-workflow.md](./docs/19-field-workflow.md) |
-| The full historical doc set | [docs/](./docs/) |
+| Every chapter (install, vault, hooks, workflow commands, agents, troubleshooting) | [docs/README.md](./docs/README.md) |
 
 *Don't vibe code. Zaude code.*

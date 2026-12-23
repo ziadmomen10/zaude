@@ -238,8 +238,6 @@ Claude emits **at most one annotation per streamed event class per event**. Ever
 
 **Dispatch cap: 5 agents.** Typical run: 2 (`code-reviewer` + `debugger-readonly`). Max: 5.
 
-> **Closed in v0.5:** earlier versions noted "no dedicated debugger agent in the roster — Claude itself orchestrates." This gap is now closed by `debugger-readonly` as an always-on Phase 4 specialist. The command's hypothesis quality improves with a debugger-specialist reviewing alongside `code-reviewer`.
-
 **Missing agent:** flag in Agent findings section, proceed. Never halt.
 
 **`--no-agents` override:** skip Phase 4 agents entirely. Hypotheses still produced by Claude-only synthesis. Useful for fast iteration on a known-bug-location where re-review is noise.

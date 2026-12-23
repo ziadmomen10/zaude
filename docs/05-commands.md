@@ -1,6 +1,6 @@
 # 05 — Slash commands
 
-Zaude ships eight slash commands. They're the primary interface: if a command covers your workflow, use it rather than freestyling with prompts. This doc covers each command in depth — what it does, when to use it, the agent chain under the hood, the gates that stop it, and a realistic example session.
+The workflow layer ships nine slash commands (`/start`, `/build`, `/review`, `/ship`, `/wrap`, `/decision-map`, `/e2e-test`, `/microscope` and `/zaude-push`; `/zaude-push` is covered in [14 — Auto-sync](./14-auto-sync.md)). The kernel's generated `/z*` commands are listed in [the Guide, Part 13](../GUIDE.md#part-13--command-reference). They're the primary interface: if a command covers your workflow, use it rather than freestyling with prompts. This doc covers each command in depth — what it does, when to use it, the agent chain under the hood, the gates that stop it, and a realistic example session.
 
 ---
 

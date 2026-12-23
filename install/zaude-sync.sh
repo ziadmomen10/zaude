@@ -394,7 +394,7 @@ fi
 
 commit_msg="sync: auto-update framework from local edits ($(date +%F))"
 git -c user.email="${GIT_USER_EMAIL:-noreply@users.noreply.github.com}" \
-    -c user.name="${GIT_USER_NAME:-Ziad Momen}" \
+    -c user.name="${GIT_USER_NAME:-zaude-sync}" \
     commit -m "$commit_msg" --quiet
 
 say "Pushing branch $BRANCH..."

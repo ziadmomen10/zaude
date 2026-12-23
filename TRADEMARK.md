@@ -68,7 +68,7 @@ Do these three things and you can ship your rebranded fork freely. The code is y
 
 ## Contributor attribution
 
-Zaude credits upstream projects it integrates with (wshobson, VoltAgent, MCP server authors) in its [README](./README.md#-credits). When you contribute to Zaude, you agree that:
+Zaude credits upstream projects it integrates with (wshobson, VoltAgent, MCP server authors) in its [README](./README.md#credits). When you contribute to Zaude, you agree that:
 
 1. Your contribution is licensed under the same MIT license as Zaude's code.
 2. You retain copyright on your specific contribution but grant Zaude the right to use it under MIT.

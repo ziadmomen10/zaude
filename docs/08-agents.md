@@ -2,7 +2,7 @@
 
 Claude Code agents (a.k.a. sub-agents) are specialized Markdown-defined personas Claude can invoke during a session. Each one is a small system prompt plus a curated tool surface. When the main Claude delegates to an agent, the agent runs in its own sub-conversation and reports back — the main thread doesn't carry the agent's working context.
 
-Zaude doesn't ship agents itself. It's *designed around* a **29-agent set** (as of v0.5) — 14 from [`wshobson/agents`](https://github.com/wshobson/agents) and 15 from [`VoltAgent/awesome-claude-code-subagents`](https://github.com/VoltAgent/awesome-claude-code-subagents) — that the slash commands invoke at the right moments. Write-capable specialists also ship `-readonly` variants used by read-only commands (`/microscope`, `/e2e-test`, `/decision-map`, review chains).
+Zaude doesn't ship agents itself. It's *designed around* a **29-agent set** — 14 from [`wshobson/agents`](https://github.com/wshobson/agents) and 15 from [`VoltAgent/awesome-claude-code-subagents`](https://github.com/VoltAgent/awesome-claude-code-subagents) — that the slash commands invoke at the right moments. Write-capable specialists also ship `-readonly` variants used by read-only commands (`/microscope`, `/e2e-test`, `/decision-map`, review chains).
 
 ---
 
@@ -50,18 +50,18 @@ cp zaude-agents-wshobson/*.md ~/.claude/agents/
 
 ### Install VoltAgent subagents
 
-[github.com/VoltAgent/awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents) — orchestration + developer agents + v0.5 specialists.
+[github.com/VoltAgent/awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents) — orchestration + developer agents + specialists.
 
 ```bash
 cd ~/src
 gh repo clone VoltAgent/awesome-claude-code-subagents zaude-agents-voltagent
 
-# Copy the 4 core orchestration agents (v0.1+)
+# Copy the 4 core orchestration agents 
 for agent in backend-developer frontend-developer design-bridge workflow-orchestrator; do
   find zaude-agents-voltagent -name "${agent}.md" -exec cp {} ~/.claude/agents/ \;
 done
 
-# Copy all 11 v0.5 specialists (Tier 1 + Tier 2 + Tier 3 opt-in — complete as of PR 4)
+# Copy all 11 specialists (Tier 1 + Tier 2 + Tier 3 opt-in)
 for agent in debugger postgres-pro sql-pro python-pro prompt-engineer refactoring-specialist \
              react-specialist docker-expert documentation-engineer accessibility-tester \
              mcp-developer; do
@@ -71,11 +71,11 @@ done
 
 > `mcp-developer` is **opt-in** (Tier 3) — you only need it if you build your own MCP servers. Zero overhead if not triggered (trigger fires only on diffs touching MCP SDK imports or `.claude/mcp*.json`). Keep it in the loop anyway for completeness — the install cost is one file copy.
 
-> The VoltAgent repo has reorganized a few times. If `find` doesn't locate an agent, browse the repo on GitHub and grab the latest path. All 11 v0.5 agents live under `categories/<NN-section>/`. A future Zaude install script will automate this (v0.5 PR 1b).
+> The VoltAgent repo has reorganized a few times. If `find` doesn't locate an agent, browse the repo on GitHub and grab the latest path. All 11 agents live under `categories/<NN-section>/`. A future Zaude install script will automate this (PR 1b).
 
-### Generate read-only variants (required for v0.5 specialists)
+### Generate read-only variants (required for write-capable specialists)
 
-Write-capable v0.5 agents need `-readonly` variants for Zaude's read-only commands. In PR 1, only the 2 pilots (`debugger`, `postgres-pro`) are wired, so generate their variants first:
+Write-capable specialists need `-readonly` variants for Zaude's read-only commands. The commands reference the `-readonly` variants of `debugger`, `docker-expert`, `documentation-engineer`, `postgres-pro`, `prompt-engineer`, `python-pro`, `react-specialist` and `refactoring-specialist`. Generate them:
 
 ```bash
 # Portable across GNU awk (Linux, Git Bash on Windows) and BSD awk (macOS)
@@ -115,7 +115,7 @@ done
 
 **Portability:** pure awk — works on macOS (BSD awk), Linux (GNU gawk), Windows Git Bash (gawk). Avoids `sed -i`, which has incompatible flag semantics between GNU and BSD variants.
 
-**v0.5 roster complete as of PR 4.** All 11 VoltAgent specialists have install commands + variants (where applicable). An automated cross-platform install script replaces the manual loops in PR 1b.
+All 11 VoltAgent specialists have install commands above, plus read-only variants where applicable.
 
 **`accessibility-tester` is already read-only in its source** (verified at the VoltAgent commit referenced by Zaude's install; re-check if VoltAgent renames or retools it). No `-readonly` variant needed. Zaude's trigger rules use the base name `accessibility-tester` directly.
 
@@ -152,9 +152,9 @@ You should see all 29 in the reply (14 wshobson + 15 VoltAgent; the 10 `-readonl
 | `test-automator` | Test-suite design, flaky-test triage | Task-match: building out tests from scratch |
 | `typescript-pro` | Advanced TS — generics, conditional / mapped types | Task-match: complex type puzzles |
 
-### From [`VoltAgent/awesome-claude-code-subagents`](https://github.com/VoltAgent/awesome-claude-code-subagents) — 15 agents (4 core + 11 v0.5 specialists)
+### From [`VoltAgent/awesome-claude-code-subagents`](https://github.com/VoltAgent/awesome-claude-code-subagents) — 15 agents (4 core + 11 specialists)
 
-**4 core orchestration agents (v0.1+)**
+**4 core orchestration agents **
 
 | Agent | Role | When it runs |
 |---|---|---|
@@ -163,7 +163,7 @@ You should see all 29 in the reply (14 wshobson + 15 VoltAgent; the 10 `-readonl
 | `backend-developer` | Designs API shape, service layer, schema, error semantics (pre-implementation) | Backend `/build` after orchestrator |
 | `frontend-developer` | Designs component names, props, file paths, styling recipes (pre-implementation) | Frontend `/build` after design-bridge |
 
-**11 v0.5 specialists**
+**11 specialists**
 
 | Agent | Role | Primary trigger | Readonly variant? |
 |---|---|---|---|

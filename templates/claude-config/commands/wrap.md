@@ -42,4 +42,4 @@ End-of-session wrap-up. Leaves both the project repo and the vault in a clean, d
 
 ## Agent dispatch — single source of truth
 
-Step 1's `code-reviewer` pass extends per the v0.5 dispatch matrix in `03-patterns/agent-usage.md`. When uncommitted work touches Python hooks, `python-pro-readonly` fires alongside `code-reviewer`. When it touches skill/agent `.md` files, `prompt-engineer-readonly` fires. When docs are >50% of the diff, `documentation-engineer-readonly` fires. All `-readonly` variants — `/wrap` remains read-only on the project repo.
+Step 1's `code-reviewer` pass extends per the dispatch matrix in `03-patterns/agent-usage.md`. When uncommitted work touches Python hooks, `python-pro-readonly` fires alongside `code-reviewer`. When it touches skill/agent `.md` files, `prompt-engineer-readonly` fires. When docs are >50% of the diff, `documentation-engineer-readonly` fires. All `-readonly` variants — `/wrap` remains read-only on the project repo.

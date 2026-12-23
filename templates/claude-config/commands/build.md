@@ -29,7 +29,7 @@ Build the feature described in $ARGUMENTS using the full workflow chain. Each st
 
 ## Agent dispatch — single source of truth
 
-For the full 29-agent dispatch matrix (including the v0.5 VoltAgent specialists: `debugger`, `postgres-pro`, `sql-pro`, `python-pro`, `prompt-engineer`, `refactoring-specialist`, `react-specialist`, `docker-expert`, `documentation-engineer`, `accessibility-tester`, `mcp-developer`), read `03-patterns/agent-usage.md` — loaded into context by `SessionStart`. The matrix defines mechanical triggers, hard-overlap precedence rules, and the 5-agent dispatch cap. Never duplicate those rules inline in this file.
+For the full 29-agent dispatch matrix (including the VoltAgent specialists: `debugger`, `postgres-pro`, `sql-pro`, `python-pro`, `prompt-engineer`, `refactoring-specialist`, `react-specialist`, `docker-expert`, `documentation-engineer`, `accessibility-tester`, `mcp-developer`), read `03-patterns/agent-usage.md` — loaded into context by `SessionStart`. The matrix defines mechanical triggers, hard-overlap precedence rules, and the 5-agent dispatch cap. Never duplicate those rules inline in this file.
 
 ## Arguments
 

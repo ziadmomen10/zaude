@@ -4,6 +4,22 @@ All notable changes to Zaude are documented here. This project follows [Keep a C
 
 ---
 
+## [Unreleased]
+
+### Changed
+
+- **Docs refreshed to match 3.1.0.** README has one quick start (kernel, plus the optional workflow layer);
+  the Guide describes the kernel, the workflow layer and the field workflow (new Part 11b) with the commands
+  that exist. Installation (docs/02) covers both layers. Chapter counts of commands and hooks now match the
+  shipped files (nine workflow commands; the field-workflow hooks are listed in docs/06). Roster version tags
+  and per-generation history were removed from the guides and command templates; this changelog keeps them.
+- `docs/15-zaude-2-engine.md` renamed to `docs/15-kernel.md`; its install and command sections now point to
+  docs/02 and Guide Part 13 instead of repeating them. New `docs/README.md` index; chapters 10-13 numbered.
+- `docs/16`: removed the unbuilt roadmap section.
+- `install/zaude-sync.sh`: the default commit author name is now `zaude-sync`.
+
+---
+
 ## [3.1.0] — 2026-12-23 — "Field workflow"
 
 The operating contract from running Zaude day and night on a customer-facing AI product, ported as an

@@ -1,4 +1,4 @@
-# Troubleshooting
+# 12 — Troubleshooting
 
 When Zaude misbehaves, it's almost always one of a dozen specific problems. This doc is the triage flowchart. Skim the symptom table, jump to the section, apply the fix.
 
