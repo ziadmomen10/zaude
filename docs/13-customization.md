@@ -1,4 +1,4 @@
-# Customizing Zaude for your workflow
+# 13 — Customizing Zaude for your workflow
 
 Zaude ships opinionated defaults, but almost every part is replaceable. This doc walks through what's customizable, with five concrete examples, and explains when to fork the upstream repo versus keeping changes local.
 
@@ -262,7 +262,7 @@ Claude reports the block, you decide whether to override.
 }
 ```
 
-Each substring applies across all repos. If substring logic isn't expressive enough, see [Example 4](#example-4--writing-a-new-hook) for writing a custom hook.
+Each substring applies across all repos. If substring logic isn't expressive enough, see [Example 4](#example-4--writing-a-new-hook-auto-format-on-write) for writing a custom hook.
 
 ---
 

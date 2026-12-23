@@ -69,7 +69,9 @@ If you only take one thing from this doc: **if something must always happen, it 
 
 ---
 
-## The three hooks, in detail
+## The session hooks, in detail
+
+The field-workflow guard hooks (all `PreToolUse`, opt-in) are listed in [06 — Hooks](./06-hooks.md#the-hooks-zaude-ships).
 
 ### `SessionStart` — `session-start-vault.py`
 
@@ -188,9 +190,9 @@ Failures (no remote, push rejected, commit blocked by pre-commit hook) are logge
 
 ---
 
-## The eight slash commands
+## The workflow slash commands
 
-Slash commands are markdown files under `~/.claude/commands/`. When you type `/<name>`, Claude Code loads that file and treats it as a prompt. Zaude ships eight: the original five workflow commands (`/start`, `/build`, `/review`, `/ship`, `/wrap`) plus three v0.4+ specialists (`/decision-map`, `/e2e-test`, `/microscope`).
+Slash commands are markdown files under `~/.claude/commands/`. When you type `/<name>`, Claude Code loads that file and treats it as a prompt. The workflow layer ships nine: `/start`, `/build`, `/review`, `/ship`, `/wrap`, `/decision-map`, `/e2e-test`, `/microscope` and `/zaude-push`. The kernel's `/z*` commands are generated separately (see [15 — The kernel](./15-kernel.md)).
 
 ```mermaid
 flowchart TD
@@ -358,7 +360,7 @@ The `.gitignore` in `~/.claude/` is curated — it **denies everything** then **
 
 ## The config file: `~/.zaude/config.json`
 
-One JSON file controls how hooks find things. All three hooks read from it.
+One JSON file controls how hooks find things. The hooks read from it.
 
 ```json
 {

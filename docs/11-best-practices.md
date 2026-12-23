@@ -1,4 +1,4 @@
-# Philosophy & best practices
+# 11 — Philosophy & best practices
 
 This is the opinionated part of the docs. The rest of Zaude tells you **what** it does; this doc tells you **why** it does it that way, and what happens when you try to work around it.
 

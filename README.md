@@ -11,12 +11,11 @@
 [![CI](https://github.com/ziadmomen10/zaude/actions/workflows/ci.yml/badge.svg)](https://github.com/ziadmomen10/zaude/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-5e6ad2.svg)](./LICENSE)
 [![Trademark](https://img.shields.io/badge/Zaude-%E2%84%A2-8a8f98.svg)](./TRADEMARK.md)
-[![Generation: Zaude 3](https://img.shields.io/badge/generation-Zaude%203-5e6ad2.svg)](#what-is-zaude-3)
 [![Kernel v0.2.0](https://img.shields.io/badge/kernel-v0.2.0-8a8f98.svg)](#version)
 [![Claude Code compatible](https://img.shields.io/badge/Claude%20Code-compatible-5e6ad2.svg)](https://claude.com/claude-code)
 [![Status: active](https://img.shields.io/badge/status-active-10b981.svg)](#)
 
-[Quickstart](#quickstart) · [**The Guide**](./GUIDE.md) · [What is Zaude 3](#what-is-zaude-3) · [How you use it](#how-you-actually-use-it) · [The review panel](#the-model-diverse-review-panel) · [Commands](#command-reference) · [Architecture](#architecture) · [Docs](./docs/) · [FAQ](#faq)
+[Quickstart](#quickstart) · [**The Guide**](./GUIDE.md) · [What it does](#what-zaude-does) · [How you use it](#how-you-actually-use-it) · [The review panel](#the-model-diverse-review-panel) · [Commands](#command-reference) · [Architecture](#architecture) · [Docs](./docs/) · [FAQ](#faq)
 
 </div>
 
@@ -40,6 +39,8 @@ python "$HOME/.zaude/bin/zaude.py" install --yes    # wire them into ~/.claude (
 ```
 *Windows:* `powershell -ExecutionPolicy Bypass -File zaude\install-zaude2.ps1`, then the same `gen` + `install`.
 
+*Optional workflow layer* (vault, session hooks, the workflow slash commands, the opt-in field-workflow guard hooks): run `bash zaude/install/install.sh` (macOS / Linux / WSL) or `install/install.ps1` (Windows). It asks before it writes anything. See [docs/02](./docs/02-installation.md).
+
 **2 — Onboard one project** (the kernel ignores every project that hasn't been onboarded):
 
 ```bash
@@ -62,7 +63,7 @@ That's the whole loop. Everything below explains what's happening under the hood
 > Optional: drop a GitHub PAT at `~/.zaude/secrets/github-pat` to light up the [PM board](#command-reference), and authenticate any [review-panel seats](#the-model-diverse-review-panel) you want.
 
 <a name="version"></a>
-> **Version note.** **Zaude 3** is the current *generation* (autonomous, intent-routed, model-diverse review). The enforcement *kernel* it runs on is independently versioned — currently **v0.2.0**. The installer is named `install-zaude2.*` because it installs that enforcement-kernel lineage; the legacy `install.sh` / `install.ps1` are the original **Zaude 1** (conventions-only) installer.
+> **Version note.** The release is **3.1.0** (see [CHANGELOG](./CHANGELOG.md)). The kernel is versioned separately: `kernel/CURRENT` is **v0.2.0**. `install-zaude2.*` installs the kernel; `install/install.*` installs the optional workflow layer.
 
 ---
 
@@ -75,11 +76,11 @@ Use Claude Code on a real project for a few weeks and you hit four walls:
 3. **One reviewer, one blind spot** — a single model misses what a different model would catch.
 4. **You babysit the workflow** — typing the same commands, re-explaining the same decisions.
 
-**Zaude 1** closed the memory + workflow gaps by *convention*. **Zaude 2** turned the workflow into an *enforcement engine* — a signed state machine that gates Claude Code's *tools*, so process can't be skipped, only logged-and-waived. **Zaude 3** makes that engine **autonomous and self-reviewing**.
+Zaude answers all four. A signed **enforcement kernel** gates Claude Code's *tools*, so process can't be skipped, only logged-and-waived. An optional **workflow layer** (vault + session hooks) carries memory across sessions. Intent routing, adaptive flows and a model-diverse review panel make the kernel **autonomous and self-reviewing**.
 
 ---
 
-## What is Zaude 3
+## What Zaude does
 
 Three capabilities turn the enforcement engine into something that runs *itself*:
 
@@ -100,7 +101,7 @@ One size never fit all work. Zaude opens a **task-typed flow** (`bugfix` / `audi
 ### 👥 A model-diverse review panel — five seats, no single point of failure
 High-risk work is reviewed by **five independent seats**, each forming its own verdict: **Claude lenses** (code-reviewer / architect-review / security-auditor) + **Codex** (GPT) + **OpenCode** + **Kimi** (Moonshot) + **GLM** (Zhipu). Uncorrelated models catch what one model can't. They're *best-effort* — a missing or rate-limited reviewer never blocks you — but an **available** reviewer can't be *silently* dropped on risky work. [Details ↓](#the-model-diverse-review-panel)
 
-**The foundation under all three** is the Zaude 2 kernel: an append-only, hash-chained + HMAC'd **`trace.jsonl`** is the single source of truth; `state.json`, the GitHub board, the vault, and the memory index are all rebuildable **projections** of it. The LLM narrates; the kernel decides. A forged or hand-edited transition fails closed.
+**The foundation under all three** is the kernel: an append-only, hash-chained + HMAC'd **`trace.jsonl`** is the single source of truth; `state.json`, the GitHub board, the vault, and the memory index are all rebuildable **projections** of it. The LLM narrates; the kernel decides. A forged or hand-edited transition fails closed.
 
 Plus the **operator-learning layer**: a **persona** that learns to *decide as you would* (advisory only — it never overrides an explicit instruction or a safety gate) and a searchable **collective memory** of lessons and decisions. Both are operator-private, secret-redacted, and never pushed.
 
@@ -108,7 +109,7 @@ Plus the **operator-learning layer**: a **persona** that learns to *decide as yo
 
 ## How you actually use it
 
-The point of Zaude 3 is that you **stop driving the workflow by hand.** A real session:
+The point is that you **stop driving the workflow by hand.** A real session:
 
 ```text
 $ cd ~/my-app && claude
@@ -141,7 +142,7 @@ For a one-line fix the fast lane collapses all of it to `/zfast` + `/zfast-ship`
 
 ## The model-diverse review panel
 
-The headline Zaude 3 upgrade. On T3/T4 work, `/zreview` convenes up to five seats — each reviews independently, then Claude (as lead) synthesizes the verdicts:
+On T3/T4 work, `/zreview` convenes up to five seats — each reviews independently, then Claude (as lead) synthesizes the verdicts:
 
 | Seat | Model | Role | Authenticate with |
 |---|---|---|---|
@@ -209,20 +210,20 @@ flowchart LR
     style U fill:#191a1b,stroke:#62666d,color:#f7f8f8
 ```
 
-Deeper dives: [**docs/15** — the enforcement kernel](./docs/15-zaude-2-engine.md), [**docs/16** — routing, persona & memory](./docs/16-operator-learning-layer.md), [**docs/17** — the agent ecosystem](./docs/17-agent-ecosystem.md), [**docs/18** — the threat model](./docs/18-threat-model.md) (what the gates honestly do and don't defend), [**docs/19** — the field workflow](./docs/19-field-workflow.md) (running an AI-led product with autonomous agents).
+Deeper dives: [**docs/15** — the enforcement kernel](./docs/15-kernel.md), [**docs/16** — routing, persona & memory](./docs/16-operator-learning-layer.md), [**docs/17** — the agent ecosystem](./docs/17-agent-ecosystem.md), [**docs/18** — the threat model](./docs/18-threat-model.md) (what the gates honestly do and don't defend), [**docs/19** — the field workflow](./docs/19-field-workflow.md) (running an AI-led product with autonomous agents).
 
 ---
 
 ## Compared to the alternatives
 
-| | Raw Claude Code | `CLAUDE.md` alone | Zaude 1 | Zaude 2 | **Zaude 3** |
-|---|---|---|---|---|---|
-| Cross-session memory | None | Manual | Mechanical | Mechanical + signed | **+ persona + recall** |
-| Review before commit | No | Manual | Skippable command | Tool-gated | **5-model panel; no silent skip** |
-| "Done" requires evidence | No | No | No | Yes | **Yes (attested + agent-checked)** |
-| Risk-scaled / fast lane | n/a | n/a | No | Yes | **Yes + adaptive task flows** |
-| Drives itself | No | No | No | No | **Yes — intent-routed + autonomous loop** |
-| Source of truth | — | files | vault md | signed trace | **signed trace (+ per-item sub-traces)** |
+| | Raw Claude Code | `CLAUDE.md` alone | **Zaude** |
+|---|---|---|---|
+| Cross-session memory | None | Manual | **Vault + signed trace + persona + recall** |
+| Review before commit | No | Manual | **5-model panel; no silent skip** |
+| "Done" requires evidence | No | No | **Yes (attested + agent-checked)** |
+| Risk-scaled / fast lane | n/a | n/a | **Yes + adaptive task flows** |
+| Drives itself | No | No | **Yes — intent-routed + autonomous loop** |
+| Source of truth | — | files | **signed trace (+ per-item sub-traces)** |
 
 ---
 
@@ -240,7 +241,7 @@ Deeper dives: [**docs/15** — the enforcement kernel](./docs/15-zaude-2-engine.
 
 **Where do persona / memory live — are they pushed?** Operator-private under `.zaude/persona/` and `.zaude/memory/` (gitignored), every persisted string secret-redacted, never committed or synced.
 
-**Do I lose Zaude 1 / 2?** No — the kernel is additive. The v1 conventions and the v2 engine are all still here and documented in [`docs/`](./docs/).
+**Do I need the workflow layer?** No, it is optional. The kernel runs alone. The workflow layer (`install/install.sh` or `install/install.ps1`) adds the vault, the session hooks, the nine workflow slash commands and the opt-in [field-workflow](./docs/19-field-workflow.md) guard hooks. See [docs/02](./docs/02-installation.md).
 
 **Multiple machines?** `git clone` + `install-zaude2.sh`, or `zaude update --source https://github.com/ziadmomen10/zaude`. Secrets live only in `~/.zaude/secrets/` and are never committed.
 

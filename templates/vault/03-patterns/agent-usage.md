@@ -45,7 +45,7 @@ Only when the specific technology or concern applies.
 - **`deployment-engineer`** — CI/CD pipelines, GitHub Actions, ArgoCD
 - **`service-mesh-expert`** — Istio, Linkerd
 
-### Mechanical triggers (v0.5+ VoltAgent specialists)
+### Mechanical triggers (VoltAgent specialists)
 
 These 11 specialists use strict path/content/signal triggers — no judgment. The left column lists the agent, the right lists the exact condition under which it fires. Every rule includes an explicit `UNLESS` clause to prevent over-firing.
 
@@ -65,7 +65,7 @@ Read-only variants (`<agent>-readonly`) are used by `/microscope`, `/e2e-test`, 
 | **`accessibility-tester`** | Diff touches JSX/TSX/Vue/HTML with `role=` / `aria-*` / `tabindex` / `alt=` / form fields / `<dialog>` / `<modal>` / `<button>`, OR request contains `a11y` / `accessibility` / `WCAG` / `screen reader` / `keyboard nav` / `focus trap` / `contrast` | Diff is pure CSS with no semantic structure change — BUT fires anyway if color contrast is touched |
 | **`mcp-developer`** | Diff touches `.claude/mcp*.json`, MCP server code (`@modelcontextprotocol/sdk` in deps, `mcp` package in `pyproject`), MCP tool definition, OR request contains `MCP server` / `MCP tool` / `JSON-RPC 2.0` / `Model Context Protocol` | Change is config-only (adding a known server to `.claude/mcp.json`) with no code touched |
 
-**v0.5 rollout status (complete):** all 11 VoltAgent specialists live as of PR 4. Zaude's target 29-agent roster is reached (18 core + 11 v0.5 specialists). Install-script automation (PR 1b) still pending — users currently run the manual install + variant-generator awk loops documented in `docs/08-agents.md`.
+**Roster:** 29 agents (18 core + 11 VoltAgent specialists). `install/install.sh` offers to install the specialists and generate their `-readonly` variants; the manual steps are in `docs/08-agents.md`.
 
 ---
 

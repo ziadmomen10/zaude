@@ -1,4 +1,4 @@
-# The session lifecycle — a walkthrough
+# 10 — The session lifecycle — a walkthrough
 
 This doc shows a full working day in Zaude, end to end. Three scenarios, each a complete session from `open terminal` to `push vault`. You see what you type, what Zaude does, and where the mechanical guarantees kick in.
 

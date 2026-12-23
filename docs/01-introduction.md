@@ -10,7 +10,7 @@ This doc covers **what Zaude is**, **why it exists**, **who it's for**, and the 
 
 ## The short version
 
-Claude Code forgets everything between sessions. Zaude adds three things: a **vault** that remembers your project across sessions, **slash commands** that drive a standard plan → design → implement → review workflow, and **hooks** that mechanically enforce the automatic parts — context loading at session start, writes blocked for frozen paths, vault synced to GitHub at session end, and (new in v0.3) a verified-facts block that stops the model from citing stale prose.
+Claude Code forgets everything between sessions. Zaude adds three things: a **vault** that remembers your project across sessions, **slash commands** that drive a standard plan → design → implement → review workflow, and **hooks** that mechanically enforce the automatic parts — context loading at session start, writes blocked for frozen paths, vault synced to GitHub at session end, and a verified-facts block that stops the model from citing stale prose.
 
 ---
 
@@ -88,7 +88,7 @@ The Zaude hooks:
 
 Anything Zaude documents but cannot technically force — "run the review chain before committing", "design before coding", "trigger `security-auditor` on auth changes" — lives in a slash command or a pattern file. These are markdown instructions the model reads when you invoke them. They're fine for workflow documentation and for cases where the model has enough context to do the right thing; they're **not** fine for mechanical guarantees.
 
-The six slash commands:
+The workflow slash commands (workflow layer):
 
 | Command | Role |
 |---|---|
@@ -97,6 +97,9 @@ The six slash commands:
 | `/review` | Read-only review of uncommitted changes |
 | `/ship` | Review → commit → push → vault update |
 | `/wrap` | End-of-session: code review, vault refresh, freshness regen + gate, memory sweep, credential list, push |
+| `/decision-map` | Structured decision map for a technical decision (read-only) |
+| `/e2e-test` | Production-readiness gate across every test layer the project supports |
+| `/microscope` | Live-audit a test run and report as it streams |
 | `/zaude-push` | Open a PR against the Zaude framework with any local improvements you want upstream |
 
 ### Vault remembers
@@ -228,6 +231,6 @@ What you **won't** experience:
 | Install Zaude on your machine | [02 — Installation](./02-installation.md) |
 | Understand how the pieces fit together | [03 — Architecture](./03-architecture.md) |
 | Learn the vault layout and file formats | [04 — Vault pattern](./04-vault.md) |
-| Master the eight slash commands | [05 — Commands](./05-commands.md) |
+| Master the workflow slash commands | [05 — Commands](./05-commands.md) |
 
 If you're unsure whether Zaude is worth the setup cost, read the [architecture doc](./03-architecture.md) next — it walks through a complete session so you can judge whether the ergonomics match what you want.

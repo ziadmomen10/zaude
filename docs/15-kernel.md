@@ -1,16 +1,10 @@
-# 15 · The Zaude 2.0 engine
+# 15 — The enforcement kernel
 
-Zaude 1 (chapters 01–14) is a set of hooks, slash commands, and vault conventions that *layer on*
-Claude Code. Zaude 2.0 keeps all of that and adds an **engine**: a deterministic Python kernel that
-gates Claude Code's tools so the workflow is *enforced*, not merely honored. This chapter explains
-the engine. It lives in `kernel/` + `bin/` + `policy.json`; it installs into `~/.zaude/`.
+The kernel is a deterministic, stdlib-only Python program that gates Claude Code's tools so the workflow is *enforced*, not merely honored. It lives in `kernel/` + `bin/` + `policy/policy.json` and installs into `~/.zaude/`. The workflow layer (vault, session hooks, workflow commands; chapters 02–14) is optional and runs alongside it.
 
-## The thesis, finished
+## The thesis
 
-Zaude 1's rule was **hooks enforce, skills suggest — if it matters, it's in a hook.** A slash
-command, though, can still be skipped ("just ship it" → no review). Zaude 2.0 turns the *whole
-workflow* into a hook-enforced state machine: the LLM may *request* a tool; a `PreToolUse` hook
-decides whether it's allowed based on where the work is in its lifecycle.
+**Hooks enforce, skills suggest — if it matters, it's in a hook.** A slash command can still be skipped ("just ship it" → no review), so the kernel turns the *whole workflow* into a hook-enforced state machine: the LLM may *request* a tool; a `PreToolUse` hook decides whether it's allowed based on where the work is in its lifecycle.
 
 ## Pieces
 
@@ -70,28 +64,8 @@ your existing `/start`/`/ship`), snapshotting first; `zaude uninstall` reverses 
 
 ## Install, update, uninstall
 
-```bash
-git clone https://github.com/ziadmomen10/zaude
-bash zaude/install-zaude2.sh            # lay the kernel into ~/.zaude, generate
-python ~/.zaude/bin/zaude.py install --yes      # wire /z* commands + the fail-open hook into ~/.claude
-python ~/.zaude/bin/zaude.py update --source https://github.com/ziadmomen10/zaude   # later
-python ~/.zaude/bin/zaude.py uninstall          # clean removal (snapshots first)
-```
+See [02 — Installation](./02-installation.md#kernel).
 
-`install` only overwrites Zaude-owned files (else `--force`), never wipes your existing hooks (it
-aborts on an unparseable `settings.json`), and the hook is **fail-open** — a project without a
-`.zaude/` marker is untouched. `update` rejects credential-bearing URLs, validates the source, and
-snapshots before overwriting. Everything is reversible via `~/.zaude/restore-points/`.
+## Command reference
 
-## Command reference (generated, `z`-prefixed)
-
-Lifecycle: `zstart zclarify zprioritize zplan zdesign zclassify-risk zapprove zimplement ztest
-zreview zverify zshippable zship zclose` · Fast lane: `zfast zfast-ship` · Control: `zstatus
-zdoctor zrepair ztrace-verify zdod zwaive` · PM: `zintake zpromote zboard zpm-init zpm-sync zpm-pull
-zpm-mirror`.
-
-## Relationship to Zaude 1
-
-The engine doesn't replace the vault, the memory system, or the agent roster — it enforces the
-workflow around them. You can run the Zaude 1 conventions (chapters 04–14) alongside the 2.0 engine;
-the kernel adds the deterministic spine that makes "just ship it" impossible.
+The complete `/z*` list (generated from `policy/policy.json`) and the CLI-only commands are in [the Guide, Part 13](../GUIDE.md#part-13--command-reference).

@@ -1,8 +1,34 @@
 # 02 — Installation
 
-This doc walks you through installing Zaude on macOS, Linux, WSL, and Windows. There are three install paths; pick one.
+This doc walks you through installing Zaude on macOS, Linux, WSL, and Windows. Zaude has two layers: the **kernel** and the optional **workflow layer**. Install the kernel first; the workflow layer has three install paths below.
 
 Total install time: **5-10 minutes**.
+
+---
+
+## The two layers
+
+| Layer | What it installs | How |
+|---|---|---|
+| **Kernel** | `~/.zaude/` (kernel, `policy.json`), the generated `/z*` commands, the capability agents and one fail-open `PreToolUse` hook in `~/.claude` | `install-zaude2.sh` / `install-zaude2.ps1`, then `zaude.py gen` + `zaude.py install --yes` |
+| **Workflow layer** | the vault, `~/.claude/hooks/` (session hooks + the opt-in field-workflow guards), the nine workflow slash commands, `settings.json`, `~/.zaude/config.json` | Path A, B or C below |
+
+### Kernel
+
+```bash
+git clone https://github.com/ziadmomen10/zaude
+bash zaude/install-zaude2.sh                     # lay the kernel into ~/.zaude
+python ~/.zaude/bin/zaude.py gen                 # generate the /z* commands + agents
+python ~/.zaude/bin/zaude.py install --yes       # wire /z* commands + the fail-open hook into ~/.claude
+python ~/.zaude/bin/zaude.py update --source https://github.com/ziadmomen10/zaude   # later
+python ~/.zaude/bin/zaude.py uninstall           # clean removal (snapshots first)
+```
+
+Windows: `powershell -ExecutionPolicy Bypass -File zaude\install-zaude2.ps1`, then the same `gen` + `install`.
+
+`install` only overwrites Zaude-owned files (else `--force`), never wipes your existing hooks (it aborts on an unparseable `settings.json`), and the hook is **fail-open**: a project without a `.zaude/` marker is untouched. `update` rejects credential-bearing URLs, validates the source, and snapshots before overwriting. Everything is reversible via `~/.zaude/restore-points/`.
+
+### Workflow layer
 
 ---
 
@@ -432,6 +458,6 @@ Your vault content is untouched by upgrades — the installer only touches `~/.c
 |---|---|
 | Understand the system you just installed | [03 — Architecture](./03-architecture.md) |
 | Learn the vault layout | [04 — Vault pattern](./04-vault.md) |
-| Use the eight slash commands | [05 — Commands](./05-commands.md) |
+| Use the workflow slash commands | [05 — Commands](./05-commands.md) |
 
 See also: the [setup prompt](../install/setup-prompt.md), the [install.sh source](../install/install.sh), and [`config.sample.json`](../templates/claude-config/config.sample.json) for the config schema.
