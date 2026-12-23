@@ -212,6 +212,8 @@ flowchart LR
 
 Deeper dives: [**docs/15** — the enforcement kernel](./docs/15-kernel.md), [**docs/16** — routing, persona & memory](./docs/16-operator-learning-layer.md), [**docs/17** — the agent ecosystem](./docs/17-agent-ecosystem.md), [**docs/18** — the threat model](./docs/18-threat-model.md) (what the gates honestly do and don't defend), [**docs/19** — the field workflow](./docs/19-field-workflow.md) (running an AI-led product with autonomous agents).
 
+Where to run it: [**docs/20** — reference infrastructure](./docs/20-reference-infrastructure.md) (one Proxmox server: a Claude CT, a Hermes ops agent, OpenBao secrets, self-hosted GitLab; samples in [`templates/infra/`](./templates/infra/README.md)).
+
 ---
 
 ## Compared to the alternatives

@@ -1,0 +1,30 @@
+# /etc/pve/firewall/200.fw : the Claude CT. SAMPLE. docs/20 sections 4-5.
+# Requires firewall=1 on the CT's net0 (pct-create.sh sets it).
+# Default deny both ways; only the flows below exist.
+
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: DROP
+
+[RULES]
+# In: operators attach over the VPN (tmux over SSH).
+IN ACCEPT -source vpn_net -p tcp -dport 22 -log nolog
+# In: metrics scrape.
+IN ACCEPT -source monitor -p tcp -dport 9100 -log nolog
+# In: patching by Hermes with OpenBao-signed SSH certs.
+IN ACCEPT -source hermes -p tcp -dport 22 -log nolog
+
+# Out: secrets (own policy only, enforced by OpenBao).
+OUT ACCEPT -dest openbao -p tcp -dport 8200 -log nolog
+# Out: git.
+OUT ACCEPT -dest gitlab -p tcp -dport 443 -log nolog
+OUT ACCEPT -dest gitlab -p tcp -dport 22 -log nolog
+# Out: the internet only through the allowlisting proxy.
+OUT ACCEPT -dest egress -p tcp -dport 3128 -log nolog
+# Out: logs to Loki.
+OUT ACCEPT -dest monitor -p tcp -dport 3100 -log nolog
+# Out: DNS to your resolver (example: the dev gateway).
+OUT ACCEPT -dest 10.10.20.1 -p udp -dport 53 -log nolog
+# Everything else, including the Proxmox API on 10.10.0.2:8006, is dropped and logged.
+OUT DROP -log warning

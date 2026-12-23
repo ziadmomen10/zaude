@@ -1,0 +1,20 @@
+#!/usr/sbin/nft -f
+# Host NAT for a server with ONE public address (203.0.113.10 is an RFC 5737 example).
+# SAMPLE. docs/20 section 4. Use it instead of giving edge/egress their own vmbr0 leg.
+# Only the egress proxy and the VPN endpoint are translated; no other CT has a way out.
+# Load from a systemd unit after networking; keep it in its own table so it does not
+# clash with the Proxmox firewall's tables.
+
+table ip infra_nat {
+  chain prerouting {
+    type nat hook prerouting priority dstnat; policy accept;
+    # WireGuard to the edge CT. Remove for Tailscale (no inbound port needed).
+    iifname "vmbr0" udp dport 51820 dnat to 10.10.0.5
+  }
+
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+    oifname "vmbr0" ip saddr 10.10.20.5 masquerade   # egress proxy
+    oifname "vmbr0" ip saddr 10.10.0.5 masquerade    # edge (VPN / Tailscale control traffic)
+  }
+}

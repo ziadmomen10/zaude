@@ -6,6 +6,18 @@ All notable changes to Zaude are documented here. This project follows [Keep a C
 
 ## [Unreleased]
 
+### Added
+
+- **Reference infrastructure** ([docs/20](./docs/20-reference-infrastructure.md)): one Proxmox VE server with
+  unprivileged LXC containers. Claude Code runs in its own CT. Hermes Agent operates the server with a
+  scoped Proxmox API token and approval cards that deny on timeout. OpenBao holds the secrets (AppRole and
+  JWT auth, short TTLs, audit log). GitLab CE and a separate runner hold private code. The chapter also
+  covers network zones, backups with restore tests, monitoring, patching, sizing tiers, a day-1 build order
+  and the mapping to Zaude's hooks, field workflow and review seats.
+- `templates/infra/`: generic samples with placeholders only (`pct create` layout, Proxmox token, firewall
+  files, OpenBao policies per CT, AppRole and agent config, Hermes config sketch, runner notes, backup jobs
+  and a restore test).
+
 ### Changed
 
 - **Docs refreshed to match 3.1.0.** README has one quick start (kernel, plus the optional workflow layer);
