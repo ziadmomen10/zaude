@@ -1,0 +1,37 @@
+# /etc/pve/firewall/cluster.fw : datacenter-level Proxmox firewall. SAMPLE. docs/20 section 4.
+# Applies to the host itself. Guests are filtered by their own <ID>.fw files.
+# Keep a console (IPMI/KVM) open the first time you enable this, in case you lock yourself out.
+# Proxmox VE 8.2+ also ships an opt-in nftables backend (`nftables: 1` in the host's
+# host.fw [OPTIONS]); the rule syntax below is the same for both backends.
+
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: ACCEPT
+
+[ALIASES]
+vpn_net 10.10.99.0/24
+mgmt_net 10.10.0.0/24
+dev_net 10.10.20.0/24
+edge 10.10.0.5
+openbao 10.10.0.10
+hermes 10.10.0.20
+monitor 10.10.0.30
+egress 10.10.20.5
+claude 10.10.20.10
+gitlab 10.10.20.20
+runner 10.10.20.30
+
+[IPSET pve_api_clients]
+vpn_net
+hermes
+monitor
+
+[RULES]
+# The VPN endpoint is the only public port (WireGuard). Drop this line for Tailscale.
+IN ACCEPT -p udp -dport 51820 -log nolog
+# Web UI / API: operators over VPN, plus Hermes and the monitor with their scoped tokens.
+IN ACCEPT -source +pve_api_clients -p tcp -dport 8006 -log nolog
+# Host SSH: operators over VPN only.
+IN ACCEPT -source vpn_net -p tcp -dport 22 -log nolog
+IN ACCEPT -p icmp -source mgmt_net -log nolog

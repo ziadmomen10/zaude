@@ -589,6 +589,7 @@ No — that's the kernel doing its job. A refusal names the state it requires or
 | The agent ecosystem | [docs/17-agent-ecosystem.md](./docs/17-agent-ecosystem.md) |
 | What the gates honestly defend | [docs/18-threat-model.md](./docs/18-threat-model.md) |
 | Field workflow (AI leads, cost, evidence, loop tools) | [docs/19-field-workflow.md](./docs/19-field-workflow.md) |
+| Where to run it: a reference Proxmox build (Claude CT, Hermes, OpenBao, GitLab) | [docs/20-reference-infrastructure.md](./docs/20-reference-infrastructure.md) |
 | Every chapter (install, vault, hooks, workflow commands, agents, troubleshooting) | [docs/README.md](./docs/README.md) |
 
 *Don't vibe code. Zaude code.*

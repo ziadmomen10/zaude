@@ -23,5 +23,6 @@ Start with the [README](../README.md) quick start, then [the Guide](../GUIDE.md)
 | 17 | [Agent ecosystem: which agents Zaude recommends, and why](./17-agent-ecosystem.md) | Kernel |
 | 18 | [Threat model: what Zaude defends, and what it doesn't](./18-threat-model.md) | Kernel |
 | 19 | [Field workflow: running an AI-led product with autonomous agents](./19-field-workflow.md) | Field workflow (opt-in) |
+| 20 | [Reference infrastructure: Proxmox, a Claude CT, Hermes, OpenBao and GitLab](./20-reference-infrastructure.md) | Reference (optional) |
 
 Release history is in the [CHANGELOG](../CHANGELOG.md).

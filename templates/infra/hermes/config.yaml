@@ -1,0 +1,64 @@
+# Hermes Agent config sketch for the ops-agent CT (CT 120). docs/20 section 6.
+# Goes to ~/.hermes/config.yaml of the `hermes` user.
+#
+# Key NAMES follow Hermes Agent's own docs (cli-config.yaml.example and the Security
+# page in https://github.com/NousResearch/hermes-agent). VALUES are placeholders or
+# suggestions. Keys change between releases: diff this against `cli-config.yaml.example`
+# of the version you install, and preview tool rules with `hermes approvals test`.
+#
+# Secrets do NOT go here. Hermes reads them from ~/.hermes/.env; in this design that
+# file is rendered by Bao Agent from kv/hermes/* into a tmpfs and symlinked, e.g.:
+#   <MODEL_PROVIDER_API_KEY_VAR>=...      (from kv/hermes/model)
+#   TELEGRAM_BOT_TOKEN=...                (from kv/hermes/chat)
+#   TELEGRAM_ALLOWED_USERS=<OPERATOR_CHAT_USER_IDS>
+
+model:
+  default: "<MODEL_ID>"
+  provider: "<PROVIDER>"
+
+terminal:
+  # Runs commands inside this CT. The CT is the boundary; with the `local` backend
+  # Hermes's dangerous-command checks stay ACTIVE (container backends skip them).
+  backend: "local"
+  cwd: "/srv/ops"
+  timeout: 180
+
+approvals:
+  mode: manual              # every flagged command waits for a human (smart | manual | off)
+  timeout: 300              # no answer = DENY (fail-closed)
+  cron_mode: deny           # scheduled runs never auto-approve
+  single_query_mode: deny
+  unattended_mode: deny
+  approvers: ["<APPROVER_CHAT_USER_ID>"]   # who may answer an approval card
+  approvers_only: true      # the requester cannot approve its own request
+  shared_chat_always: false # no permanent "Always" rules from a shared ops channel
+
+  # Blocked even under --yolo. Defense in depth: the Proxmox token already lacks
+  # these privileges (docs/20 section 6), so the server refuses them regardless.
+  deny:
+    - "*pct destroy*"
+    - "*qm destroy*"
+    - "*zfs destroy*"
+    - "*bao operator seal*"
+
+  # Per-tool levels: allow | ask | deny. Decided from config, never by a model.
+  tools:
+    send_message: allow     # reports and alerts to the ops chat
+
+memory:
+  memory_enabled: true
+
+# Messaging: the gateway denies every user not on an allowlist or paired by DM.
+# Platform access lists live in .env (TELEGRAM_ALLOWED_USERS etc.).
+group_sessions_per_user: true
+
+cron:
+  catch_up_missed: true
+# Jobs are created with `hermes cron create` or `/cron add` in chat, e.g.:
+#   /cron add "every day at 07:00" "Health report: guests, backups, disks, alerts. Ask before any change."
+#   /cron add "every monday at 09:00" "List GitLab remote mirrors; report any outside the public/ group."
+# Plain watchers (no model call) fit the field workflow's "no LLM crons" rule better:
+# run them as scripts and let Hermes reason only when a watcher reports a change.
+
+# Optional: MCP servers (e.g. a Prometheus or Grafana MCP) under `mcp_servers:`,
+# each with command/args or url, credentials from .env, never inline.
