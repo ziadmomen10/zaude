@@ -1,0 +1,9 @@
+{
+  "state": ".cheap_watch_state.json",
+  "probes": [
+    {"name": "ci-failures", "cmd": "gh run list --status failure --limit 5 --json databaseId --jq '.[].databaseId'", "timeout": 60},
+    {"name": "open-pr-heads", "cmd": "gh pr list --json number,headRefOid --jq '.[] | \"\\(.number) \\(.headRefOid)\"'", "timeout": 60},
+    {"name": "app-health", "cmd": "curl -s -o /dev/null -w '%{http_code}' https://app.example.com/health", "timeout": 20, "confirm_runs": 2},
+    {"name": "verdict-files", "cmd": "ls audits/AUDIT_*.md 2>/dev/null", "timeout": 10}
+  ]
+}

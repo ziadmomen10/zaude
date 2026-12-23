@@ -48,6 +48,18 @@ flowchart LR
 
 All four are wired in `~/.claude/settings.json`.
 
+The field-workflow hooks (opt-in, see [docs/19](./19-field-workflow.md#6-what-ships)) add seven PreToolUse guards:
+
+| Hook | Matcher | Purpose |
+|---|---|---|
+| `agent-brief-guard.py` | `Agent\|Task` | Refuse an in-scope brief without the AI-leads block; a builder brief must require the `CLASS:` line |
+| `audit-gate.py` | `Bash\|PowerShell` | Refuse a push to a protected branch without an independent `VERDICT: 0 NARROW` audit of the exact sha |
+| `expensive-run-needs-ok.py` | `Bash\|PowerShell` | Refuse a configured expensive run unless it carries the main session's OK token |
+| `noisy-output-must-be-filtered.py` | `Bash\|PowerShell` | Refuse an unfiltered read of a configured noisy command |
+| `no-offlimits-host.py` | `Bash\|PowerShell` | Refuse a network command aimed at a configured off-limits host |
+| `no-compound-cd.py` | `Bash\|PowerShell` | Refuse `cd <dir> && ...` (it can stall unattended runs on an approval prompt) |
+| `no-scratchpad-glob-rm.py` | `Bash\|PowerShell` | Refuse wildcard deletes in the shared session scratchpad |
+
 The status-freshness trio adds a shared helper module:
 
 | Module | Path | Purpose |
@@ -155,7 +167,7 @@ The `matcher` in `settings.json` is `Edit|Write`. Only those two tools trigger i
 |---|---|---|
 | `frozen_zones` | `[]` | List of path substrings to block |
 
-Zones are simple substring matches. `"host-once-hub"` blocks any path containing that string — so `/repos/host-once-hub/src/app.ts` is denied, and so is `D:\work\host-once-hub\README.md`. Keep the strings unambiguous.
+Zones are simple substring matches. `"legacy-billing"` blocks any path containing that string — so `/repos/legacy-billing/src/app.ts` is denied, and so is `D:\work\legacy-billing\README.md`. Keep the strings unambiguous.
 
 ### Outputs
 

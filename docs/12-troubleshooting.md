@@ -337,7 +337,7 @@ After install, `/build` will find `code-reviewer`, `architect-review`, `security
 ls ~/.claude/projects/
 ```
 
-You'll see directories like `D--Z-Workspace-Hostonce-DevOps` or `Users-you-code-myapp`. Each corresponds to a cwd.
+You'll see directories like `D--work-projects-myapp` or `Users-you-code-myapp`. Each corresponds to a cwd.
 
 ```bash
 # find which directory matches your current cwd

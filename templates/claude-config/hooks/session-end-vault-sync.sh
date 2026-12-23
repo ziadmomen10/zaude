@@ -47,7 +47,7 @@ recent_commit_touched_framework() {
   # Check the most recent commit's file list.
   local files
   files=$(git show --name-only --pretty=format: HEAD 2>/dev/null || echo "")
-  echo "$files" | grep -qE '^(commands/|hooks/|settings\.json|CLAUDE\.md|\.claude/commands/|\.claude/hooks/|03-patterns/|03-ultahost-patterns/)' && return 0
+  echo "$files" | grep -qE '^(commands/|hooks/|settings\.json|CLAUDE\.md|\.claude/commands/|\.claude/hooks/|03-patterns/)' && return 0
   return 1
 }
 

@@ -53,12 +53,8 @@ The hard safety guarantee: **no private content reaches GitHub**.
 
 When the script has computed a diff, it extracts only the **added** lines (lines starting with `+` in the unified diff). These are the bytes that would become public if the sync proceeded. The lint runs over those lines looking for:
 
-1. **Markers from the default list** in `zaude-sync.sh`:
-   - `UltaHost`, `ultahost`, `UltaHost-Vault`
-   - `host-once-hub`, `host-once-platform`
-   - `devops-control-center`, `devops-dashboard`
-   - `ulta2024`, `@ultahost.com`
-2. **Markers from your `sync_private_markers` config** (add anything specific to your org — company name, internal project code names, customer names).
+1. **Markers from your `sync_private_markers` config** in `~/.zaude/config.json`: your company name, email domain, internal project code names, customer names. Keep this list local: the public script ships an empty default list, because a published marker list would itself reveal the names it protects.
+2. **No built-in name list.** Configure your markers before your first sync.
 3. **Non-standard IP addresses** — any IP in added content that isn't localhost (`127.0.0.1`), broadcast (`255.255.255.255`), or an RFC 5737 documentation range (`192.0.2.*`, `198.51.100.*`, `203.0.113.*`). Internal VPS IPs trip this.
 
 If any marker matches, the script exits with code 2 **before any push or branch creation**. The output tells you exactly which markers hit and which lines they appeared on. Nothing reaches the Zaude repo.
