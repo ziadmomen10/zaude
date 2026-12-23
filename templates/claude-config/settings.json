@@ -21,6 +21,51 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$HOME/.claude/hooks/no-compound-cd.py\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "python \"$HOME/.claude/hooks/no-scratchpad-glob-rm.py\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "python \"$HOME/.claude/hooks/no-offlimits-host.py\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "python \"$HOME/.claude/hooks/audit-gate.py\"",
+            "timeout": 25
+          },
+          {
+            "type": "command",
+            "command": "python \"$HOME/.claude/hooks/expensive-run-needs-ok.py\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "python \"$HOME/.claude/hooks/noisy-output-must-be-filtered.py\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$HOME/.claude/hooks/agent-brief-guard.py\"",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "SessionEnd": [

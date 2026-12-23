@@ -1,0 +1,3 @@
+id	stream	scope	state	last_moved_utc	next_step	waiting_on
+S-001	example: checkout timeout class	in	building	2026-01-31T13:30Z	builder runs targeted guards on new head	-
+S-002	example: docs refresh	parked	parked	2026-01-20T09:00Z	resume after release	operator

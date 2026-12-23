@@ -209,7 +209,7 @@ flowchart LR
     style U fill:#191a1b,stroke:#62666d,color:#f7f8f8
 ```
 
-Deeper dives: [**docs/15** — the enforcement kernel](./docs/15-zaude-2-engine.md), [**docs/16** — routing, persona & memory](./docs/16-operator-learning-layer.md), [**docs/17** — the agent ecosystem](./docs/17-agent-ecosystem.md), [**docs/18** — the threat model](./docs/18-threat-model.md) (what the gates honestly do and don't defend).
+Deeper dives: [**docs/15** — the enforcement kernel](./docs/15-zaude-2-engine.md), [**docs/16** — routing, persona & memory](./docs/16-operator-learning-layer.md), [**docs/17** — the agent ecosystem](./docs/17-agent-ecosystem.md), [**docs/18** — the threat model](./docs/18-threat-model.md) (what the gates honestly do and don't defend), [**docs/19** — the field workflow](./docs/19-field-workflow.md) (running an AI-led product with autonomous agents).
 
 ---
 

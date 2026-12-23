@@ -151,17 +151,10 @@ fi
 # ─── genericization lint ─────────────────────────────────────────────────────
 # Default private markers — things that should never appear in a public Zaude
 # commit. Users can extend via config.sync_private_markers.
-DEFAULT_MARKERS=(
-  "UltaHost"
-  "ultahost"
-  "UltaHost-Vault"
-  "host-once-hub"
-  "host-once-platform"
-  "devops-control-center"
-  "devops-dashboard"
-  "ulta2024"
-  "@ultahost.com"
-)
+# Company, project and customer names belong in YOUR local config
+# (sync_private_markers), never in this public file: the list itself would
+# reveal them. The IP check below always runs.
+DEFAULT_MARKERS=()
 
 # Custom markers from config
 CUSTOM_MARKERS_JSON=$(read_config_field sync_private_markers)
@@ -400,7 +393,7 @@ if git diff --cached --quiet; then
 fi
 
 commit_msg="sync: auto-update framework from local edits ($(date +%F))"
-git -c user.email="${GIT_USER_EMAIL:-ziad.momen@ultahost.com}" \
+git -c user.email="${GIT_USER_EMAIL:-noreply@users.noreply.github.com}" \
     -c user.name="${GIT_USER_NAME:-Ziad Momen}" \
     commit -m "$commit_msg" --quiet
 

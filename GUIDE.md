@@ -562,6 +562,7 @@ No — that's the kernel doing its job. A refusal names the state it requires or
 | Routing, persona & memory design | [docs/16-operator-learning-layer.md](./docs/16-operator-learning-layer.md) |
 | The agent ecosystem | [docs/17-agent-ecosystem.md](./docs/17-agent-ecosystem.md) |
 | What the gates honestly defend | [docs/18-threat-model.md](./docs/18-threat-model.md) |
+| Field workflow (AI leads, cost, evidence, loop tools) | [docs/19-field-workflow.md](./docs/19-field-workflow.md) |
 | The full historical doc set | [docs/](./docs/) |
 
 *Don't vibe code. Zaude code.*

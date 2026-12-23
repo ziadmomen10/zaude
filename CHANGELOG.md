@@ -4,6 +4,34 @@ All notable changes to Zaude are documented here. This project follows [Keep a C
 
 ---
 
+## [3.1.0] — 2026-12-23 — "Field workflow"
+
+The operating contract from running Zaude day and night on a customer-facing AI product, ported as an
+opt-in, generic layer. See [docs/19-field-workflow.md](./docs/19-field-workflow.md).
+
+### Added
+
+- **AI-leads principle** (docs/19 §1 + a condensed block in the template `CLAUDE.md`): a fix only REMOVES a
+  rule or gives the AI a SERVER FACT and covers its whole class; no holds, classifiers, templates, caps or
+  safe defaults; one design owner; two rounds, then redesign; a fixed target.
+- **Hooks** (PreToolUse): `agent-brief-guard.py` (briefs carry the AI-leads block; builders owe a `CLASS:`
+  line), `audit-gate.py` (protected-branch pushes need an independent `VERDICT: 0 NARROW` audit of the exact
+  sha), `expensive-run-needs-ok.py`, `noisy-output-must-be-filtered.py`, `no-offlimits-host.py`,
+  `no-compound-cd.py`, `no-scratchpad-glob-rm.py`. All config-driven; the project-specific ones are off
+  until configured.
+- **Loop tools** (`tools/loop/`): `stale_streams.py`, `reg_update.py` (atomic, refuses to shrink the
+  register), `cheap_watch.py` (no-model watchdog, debounced probes), `host_hygiene.py`, `console_reaper.ps1`.
+- **Templates** (`templates/loop/`): the keep-working tick prompt, the independent audit file, the tier-4
+  evidence ledger, and the memory-lesson + index format.
+- **Docs:** cost rules, tier-4 quality gates, head-only CI with a stored baseline, speed rules, merge bar, and
+  the working method (single cursor, open-streams table, stale check).
+
+### Changed
+
+- `templates/claude-config/settings.json` registers the new hooks; `config.sample.json` documents their keys.
+
+---
+
 ## [3.0.0] — 2026-06-25 — "Zaude 3"
 
 Zaude 3 makes the Zaude 2 enforcement engine **autonomous and self-reviewing**. The signed-trace

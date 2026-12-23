@@ -29,7 +29,7 @@ You can do all of these freely:
 
 ## Restricted uses (permission required)
 
-These require explicit written permission from Ziad Momen (ziad.momen@ultahost.com):
+These require explicit written permission from Ziad Momen (contact via https://github.com/ziadmomen10):
 
 - **Naming a distinct product "Zaude"** or any confusingly similar name (e.g. "Zaudee", "Zaude Pro", "Zaude Plus", "ZaudeJS", "Zaude for Cursor").
 - **Using the Zaude logo** (the SVG in `assets/logo.svg`) on a distinct product, service, or marketing material that is not this project.
@@ -98,7 +98,7 @@ The author will **not** enforce against:
 
 If you are unsure whether a specific use is allowed, ask first:
 
-**ziad.momen@ultahost.com**
+**https://github.com/ziadmomen10** (contact the maintainer through GitHub)
 
 Permission is often granted for reasonable asks. It's always cheaper than a dispute.
 

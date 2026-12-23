@@ -159,4 +159,31 @@ The persona is operator-private (gitignored, never pushed). It is advisory — i
 - **PreToolUse (Edit|Write)** → `~/.claude/hooks/frozen-guard.py` — blocks writes to paths in `frozen_zones`. Override requires plain-language confirmation.
 - **SessionEnd** → `~/.claude/hooks/session-end-vault-sync.sh` — auto-commits and pushes the vault + the claude-config repo. Failures are logged, never fatal.
 
+- **PreToolUse (Bash|PowerShell)** → `no-compound-cd.py`, `no-scratchpad-glob-rm.py` (on by default); `no-offlimits-host.py`, `audit-gate.py`, `expensive-run-needs-ok.py`, `noisy-output-must-be-filtered.py` (off until configured).
+- **PreToolUse (Agent|Task)** → `agent-brief-guard.py` — refuses an in-scope brief without the AI-leads block (off until `agent_brief_guard.enabled`).
+
 All hooks live in `~/.claude/hooks/` and read config from `~/.zaude/config.json`.
+
+---
+
+## Field workflow (opt-in; full text and reasoning in `docs/19-field-workflow.md`)
+
+Copy this block into a project `CLAUDE.md` when an AI product is built by autonomous agents.
+
+- **AI leads.** The AI plans, acts and answers from what the system returned. A fix only REMOVES the rule
+  that caused a failure or gives the AI a SERVER FACT (state the system wrote or verified). Never add a hold,
+  refusal, regex/keyword classifier, canned or code-built message, template, per-case cap or "safe default".
+- **No narrow fixes.** A fix covers its whole class, never one row, phrasing or test case. If a fix seems to
+  need a new rule, STOP and report it to the main session. Every agent brief carries this block; a builder
+  ends with `CLASS: <name>; members: <list>; rule removed: <what>; server facts given: <what>`.
+- **One design owner** per class. **Two rounds, then redesign.** A **fixed target** (agreed scenarios).
+  A short, written **keep-list** of safety paths stays; on those paths, fail closed and report.
+- **Independent audit before the protected branch:** `AUDIT_*.md` with `AUDITED HEAD: <sha>` +
+  `VERDICT: 0 NARROW`, from an auditor given only the rule and the diff.
+- **Cost:** one builder at a time; hand over at a fixed context size; lean briefs (≤ 20 quoted lines, exact
+  files and commands); no model-driven polling (`tools/loop/cheap_watch.py`); filter every output.
+- **Done = evidence:** exact-head gates green vs the stored base; 0 critical/high on the final head; live
+  end-user proof with a positive control; deploy proven in the running service; a PASS row in the evidence
+  ledger. Otherwise it is "built", not "done".
+- **Working method:** one `NOW.md` cursor (rewrite, never append); every status reply ends with the table of
+  ALL open streams from the register; `tools/loop/stale_streams.py` every tick; no sleep/poll loops.
